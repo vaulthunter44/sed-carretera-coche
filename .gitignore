@@ -1,0 +1,21 @@
+# Simulacion
+sim/build/
+*.fst
+*.vcd
+*.wdb
+
+# Vivado (el proyecto se crea fuera del repo o en vivado/)
+vivado/
+.Xil/
+*.jou
+*.log
+*.str
+*.cache/
+*.runs/
+*.hw/
+*.sim/
+*.ip_user_files/
+*.gen/
+
+# Sistema
+.DS_Store
