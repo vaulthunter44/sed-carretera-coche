@@ -10,6 +10,7 @@ el coche, BTNC empieza la partida, SW1–SW0 eligen la velocidad y CPU_RESET rei
 - Diseño y contrato entre módulos: [`docs/diseno.md`](docs/diseno.md)
 - Normas del grupo: [`docs/normas.md`](docs/normas.md)
 - Plan de cada integrante: [`docs/plan_erick.md`](docs/plan_erick.md), [`docs/plan_iker.md`](docs/plan_iker.md), [`docs/plan_paula.md`](docs/plan_paula.md)
+- Problemas resueltos durante el trabajo: [`docs/problemas.md`](docs/problemas.md)
 
 ## Estructura
 
