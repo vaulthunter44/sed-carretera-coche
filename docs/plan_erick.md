@@ -24,6 +24,8 @@ ya subidos a `main`.
 - FSM de Moore con 3 procesos, como en la P3.
 - VHDL-93, comentarios sin tildes y testbench con la señal `fin` (diseño, sección 5).
 - Placa Nexys 4 DDR; los pines se comprueban contra el `Nexys4DDR_Master.xdc` de clase.
+- Cada problema que se resuelva (un testbench que falla, por qué y cómo se arregla) se apunta
+  en `docs/problemas.md`. Es el apartado «Problemas resueltos» de la memoria y de la presentación.
 
 ## Puntos delicados (cada uno tiene su prueba en la tarea indicada)
 
@@ -45,23 +47,30 @@ ya subidos a `main`.
 - Produce: `SYNCHRNZR(CLK, ASYNC_IN; SYNC_OUT)`, `DEBOUNCER(generic N_CICLOS; CLK, SYNC_IN; DEB_OUT)`,
   `EDGEDTCTR(CLK, SYNC_IN; EDGE)` y `DECODER(code : 4 bits; led : 7 bits)`, con los mismos puertos que en las prácticas.
 
-- [ ] **Paso 1: copiar los bloques** de `../pracit2/src` (synchrnzr, edgedtctr y decoder) y de `../pracit3/src` (debouncer), con los cambios de la tabla de la sección 4.0 del diseño.
-- [ ] **Paso 2: copiar los testbenches** `../pracit2/sim/decoder_tb.vhd` y `../pracit3/sim/debouncer_tb.vhd`, y cambiar solo su final por el patrón `fin` + `report "<MODULO>: todas las pruebas OK"`. El de `decoder` no tiene reloj, así que solo lleva el `report` y el `wait`.
-- [ ] **Paso 3: escribir `sim/edgedtctr_tb.vhd`** con estos casos:
+- [x] **Paso 1: copiar los bloques** de `../pracit2/src` (synchrnzr, edgedtctr y decoder) y de `../pracit3/src` (debouncer), con los cambios de la tabla de la sección 4.0 del diseño.
+- [x] **Paso 2: copiar los testbenches** `../pracit2/sim/decoder_tb.vhd` y `../pracit3/sim/debouncer_tb.vhd`, y cambiar solo su final por el patrón `fin` + `report "<MODULO>: todas las pruebas OK"`. El de `decoder` no tiene reloj, así que solo lleva el `report` y el `wait`.
+- [x] **Paso 3: escribir `sim/edgedtctr_tb.vhd`** con estos casos (antes de cambiar el patrón, para verlo fallar con el de la P2):
   - `sin_cambio`: entrada a `'0'` durante 5 ciclos → `EDGE = '0'` siempre.
   - `pulsar`: la entrada sube a `'1'` y se queda 10 ciclos → `EDGE` vale `'1'` **exactamente 1 ciclo**.
   - `soltar`: la entrada baja a `'0'` y se queda 10 ciclos → `EDGE = '0'` siempre (ya no detecta al soltar).
-- [ ] **Paso 4: ejecutar** `bash sim/run.sh decoder`, `bash sim/run.sh debouncer` y `bash sim/run.sh edgedtctr`.
+- [x] **Paso 4: ejecutar** `bash sim/run.sh decoder`, `bash sim/run.sh debouncer` y `bash sim/run.sh edgedtctr`.
   Resultado esperado: los tres terminan con su `... todas las pruebas OK`.
-- [ ] **Paso 5: commit**
+- [x] **Paso 5: un commit por bloque**, cada uno con su testbench si lo tiene:
 
 ```bash
-git add src/ sim/
-git commit -m "Añade los bloques reutilizados de las prácticas 2 y 3"
+git add src/synchrnzr.vhd
+git commit -m "Añade el sincronizador de la práctica 2"
+git add src/debouncer.vhd sim/debouncer_tb.vhd
+git commit -m "Añade el antirrebote de la práctica 3 con su testbench"
+git add src/edgedtctr.vhd sim/edgedtctr_tb.vhd
+git commit -m "Añade el detector de flanco al pulsar con su testbench"
+git add src/decoder.vhd sim/decoder_tb.vhd
+git commit -m "Añade el decodificador de 7 segmentos de la práctica 2 con su testbench"
+git pull --rebase && git push
 ```
 
-- [ ] **Paso 6: subir a GitHub e invitar** a Iker y a Paula como colaboradores del repo
-  privado. Pásales la URL para su apartado "Cómo empezar".
+- [x] **Paso 6: subir a GitHub e invitar** a Iker y a Paula como colaboradores del repo
+  público. Pásales la URL para su apartado "Cómo empezar".
 
 ---
 
@@ -76,36 +85,39 @@ git commit -m "Añade los bloques reutilizados de las prácticas 2 y 3"
 - Produce: `ENTRADAS(generic N_ANTIRREBOTE; CLK, BTN_IZQ, BTN_DER, BTN_INI; P_IZQ, P_DER, P_INI)`.
   `P_IZQ` y `P_DER` van a `COCHE` (Paula) y `P_INI` a `FSM_JUEGO`.
 
-- [ ] **Paso 1: escribir el testbench `entradas_tb`** (con `N_ANTIRREBOTE = 4`)
+- [x] **Paso 1: escribir el testbench `entradas_tb`** (con `N_ANTIRREBOTE = 4`)
 
 Cuenta los pulsos de cada salida con un proceso aparte (tres contadores en el testbench). Casos, en este orden:
 - `reposo`: 50 ciclos sin pulsar → 0 pulsos en las tres salidas.
 - `pulsar_izq`: `BTN_IZQ = '1'` durante 30 ciclos y luego `'0'` durante 20 → 1 pulso en `P_IZQ` y 0 en `P_DER` y `P_INI`.
+  El pulso ya tiene que haber llegado antes de soltar (si llegara al soltar, el coche reaccionaría tarde).
 - `ancho`: cada pulso de `P_IZQ` dura 1 ciclo (compruébalo en el proceso que cuenta).
 - `otra_vez`: otra pulsación de `BTN_IZQ` igual → `P_IZQ` lleva 2 pulsos en total.
 - `rebote`: `BTN_DER = '1'` durante 2 ciclos y `'0'` durante 20 → 0 pulsos en `P_DER`.
 - `pulsar_der` y `pulsar_ini`: una pulsación de 30 ciclos de cada uno → 1 pulso en su salida.
 
-- [ ] **Paso 2: ejecutarlo y ver que falla**
+- [x] **Paso 2: ejecutarlo y ver que falla**
 
 Ejecuta: `bash sim/run.sh entradas`
 Resultado esperado: error, porque todavía no existe `src/entradas.vhd`.
 
-- [ ] **Paso 3: escribir `src/entradas.vhd`**
+- [x] **Paso 3: escribir `src/entradas.vhd`**
 
-Usa la entidad de `docs/diseno.md`, sección 4.1. Es estructural, como el `top` de la P3: tres
-cadenas `SYNCHRNZR → DEBOUNCER → EDGEDTCTR`, cada una con sus señales intermedias.
+Usa la entidad de `docs/diseno.md`, sección 4.1. Es estructural, como el `top` de la P3, pero
+sin repetir código: los tres botones se juntan en un vector de 3 bits y un `for ... generate`
+crea las tres cadenas `SYNCHRNZR → DEBOUNCER → EDGEDTCTR`, con sus señales intermedias
+también en vectores. Los puertos de la entidad no cambian.
 
-- [ ] **Paso 4: ejecutarlo y ver que pasa**
+- [x] **Paso 4: ejecutarlo y ver que pasa**
 
 Ejecuta: `bash sim/run.sh entradas`
 Resultado esperado: `ENTRADAS: todas las pruebas OK`.
 
-- [ ] **Paso 5: commit**
+- [x] **Paso 5: commit**
 
 ```bash
 git add src/entradas.vhd sim/entradas_tb.vhd
-git commit -m "Añade el bloque de entradas (sincronizador, antirrebote y flanco)"
+git commit -m "Añade el bloque de entradas con su testbench"
 git pull --rebase && git push
 ```
 
