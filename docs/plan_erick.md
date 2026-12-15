@@ -133,7 +133,7 @@ git pull --rebase && git push
 - Consume: `P_INI` (tarea 1) y `CHOQUE` (de `COCHE`, de Paula). En el testbench los mueves tú.
 - Produce: `REINICIAR`, `EN_JUEGO`, `MODO_PUNTOS` y `LED_ESTADO(2 downto 0)`, según la tabla de la sección 4.8.
 
-- [ ] **Paso 1: escribir el testbench `fsm_juego_tb`**
+- [x] **Paso 1: escribir el testbench `fsm_juego_tb`**
 
 Las salidas se escriben como (REINICIAR, EN_JUEGO, MODO_PUNTOS, LED_ESTADO). Casos, en este orden:
 - `reset`: con `RESET_N = '0'` → ESPERA = (1, 0, 0, `"001"`).
@@ -145,26 +145,26 @@ Las salidas se escriben como (REINICIAR, EN_JUEGO, MODO_PUNTOS, LED_ESTADO). Cas
 - `volver`: un pulso de `P_INI` → ESPERA.
 - `reset_en_juego`: `P_INI` para ir a JUEGO y luego `RESET_N = '0'` → ESPERA 1 ns después, sin flanco de reloj.
 
-- [ ] **Paso 2: ejecutarlo y ver que falla**
+- [x] **Paso 2: ejecutarlo y ver que falla**
 
 Ejecuta: `bash sim/run.sh fsm_juego`
 Resultado esperado: error, porque todavía no existe `src/fsm_juego.vhd`.
 
-- [ ] **Paso 3: escribir `src/fsm_juego.vhd`**
+- [x] **Paso 3: escribir `src/fsm_juego.vhd`**
 
 Usa la entidad de `docs/diseno.md`, sección 4.8, con los 3 procesos de la P3 (`state_register`,
 `nextstate_decod` y `output_decod`) y el tipo `type ESTADOS is (ESPERA, JUEGO, FIN);`.
 
-- [ ] **Paso 4: ejecutarlo y ver que pasa**
+- [x] **Paso 4: ejecutarlo y ver que pasa**
 
 Ejecuta: `bash sim/run.sh fsm_juego`
 Resultado esperado: `FSM_JUEGO: todas las pruebas OK`.
 
-- [ ] **Paso 5: commit**
+- [x] **Paso 5: commit**
 
 ```bash
 git add src/fsm_juego.vhd sim/fsm_juego_tb.vhd
-git commit -m "Añade la maquina de estados del juego con su testbench"
+git commit -m "Añade la máquina de estados del juego con su testbench"
 git pull --rebase && git push
 ```
 
@@ -184,7 +184,7 @@ y de Paula (`lfsr`, `carretera` y `coche`), todos con su testbench en verde.
 - Consume: todas las entidades de la sección 4 del diseño, con sus puertos exactos.
 - Produce: `TOP`, la entidad de la sección 4.9, que es la que se sintetiza.
 
-- [ ] **Paso 1: escribir el testbench `top_tb`** (con `N_ANTIRREBOTE = 4`, `CICLOS_MS = 2` y `CICLOS_REFR = 3`)
+- [x] **Paso 1: escribir el testbench `top_tb`** (con `N_ANTIRREBOTE = 4`, `CICLOS_MS = 2` y `CICLOS_REFR = 3`)
 
 Es una prueba de humo de todo junto. Casos, en este orden:
 - `espera`: después del reset, `LED = "001"`. Cuando `AN = "11101111"` (dígito 4, carril 3), `DP = '0'`: el coche se ve en el centro.
@@ -198,7 +198,7 @@ Es una prueba de humo de todo junto. Casos, en este orden:
 Ejecuta: `bash sim/run.sh top`
 Resultado esperado: error, porque todavía no existe `src/top.vhd`.
 
-- [ ] **Paso 3: escribir `src/top.vhd` y `constraints/top.xdc`**
+- [x] **Paso 3: escribir `src/top.vhd` y `constraints/top.xdc`**
 
 El TOP es estructural, con las conexiones de la tabla de la sección 3 y los dos `SYNCHRNZR` de `SW`.
 El `.xdc` lleva los pines de la sección 4.9, cada uno con su comentario (`# BTNL`, `# CA`, ...),
@@ -209,7 +209,7 @@ como en `../pracit3/constraints/top.xdc`.
 Ejecuta: `bash sim/run.sh top`
 Resultado esperado: `TOP: todas las pruebas OK`.
 
-- [ ] **Paso 5: comprobar los pines** contra el `Nexys4DDR_Master.xdc` de clase, línea por línea.
+- [x] **Paso 5: comprobar los pines** contra el `Nexys4DDR_Master.xdc` de clase, línea por línea.
 
 - [ ] **Paso 6: Vivado.** Crea el proyecto fuera del repo o en `vivado/` (está en `.gitignore`)
   y añade todos los `src/*.vhd` y `constraints/top.xdc`, con `TOP` como entidad superior.
