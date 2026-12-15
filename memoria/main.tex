@@ -1,0 +1,1327 @@
+\documentclass[11pt,a4paper]{article}
+
+% ===================================================================
+%  Paquetes
+% ===================================================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla,es-noshorthands]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{geometry}
+\geometry{top=2.5cm, bottom=2.5cm, left=3cm, right=3cm}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,babel,patterns,positioning,calc}
+\usepackage{fancyhdr}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+
+\captionsetup{font=small,labelfont=bf}
+
+% ===================================================================
+%  Cabecera y pie
+% ===================================================================
+\pagestyle{fancy}
+\fancyhf{}                          % limpia cabecera y pie
+\fancyfoot[C]{\thepage}             % número de página centrado
+\fancyfoot[R]{\small\hyperlink{indice}{Volver al índice}}
+\renewcommand{\headrulewidth}{0pt}
+
+% ===================================================================
+%  Estilo para el código (VHDL y XDC)
+% ===================================================================
+\definecolor{codfondo}{RGB}{248,248,248}
+\definecolor{codcomentario}{RGB}{0,120,0}
+\definecolor{codclave}{RGB}{0,0,170}
+\definecolor{codcadena}{RGB}{163,21,21}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{codfondo},
+  frame=single,
+  rulecolor=\color{gray!50},
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  numbersep=8pt,
+  xleftmargin=1.6em,
+  framexleftmargin=1.3em,
+  breaklines=true,
+  showstringspaces=false,
+  upquote=true,
+  tabsize=2,
+  captionpos=b,
+  keywordstyle=\color{codclave}\bfseries,
+  commentstyle=\color{codcomentario}\itshape,
+  stringstyle=\color{codcadena},
+  extendedchars=true,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+           {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+           {ñ}{{\~n}}1 {Ñ}{{\~N}}1
+}
+
+\lstdefinelanguage{XDC}{
+  morekeywords={set_property,get_ports,PACKAGE_PIN,IOSTANDARD,LVCMOS33,create_clock},
+  sensitive=true,
+  morecomment=[l]{\#},
+}
+
+\renewcommand{\lstlistingname}{Código}
+\renewcommand{\lstlistlistingname}{Índice de códigos}
+
+% ===================================================================
+%  Macros para las fotos
+% -------------------------------------------------------------------
+%  Se pasa la ruta SIN extensión. Si la imagen existe (.png, .jpg,
+%  .JPG, .jpeg o .pdf) se inserta; si no, aparece un recuadro con el
+%  nombre del fichero que falta, así el documento compila siempre.
+%
+%    \foto[ancho]{fotos/nombre}{Pie de figura}{fig:etiqueta}
+% ===================================================================
+\newcommand{\imagenOHueco}[3]{% {ruta sin extensión}{ancho}{alto del hueco}
+  \IfFileExists{#1.png}{\includegraphics[width=#2]{#1.png}}{%
+  \IfFileExists{#1.jpg}{\includegraphics[width=#2]{#1.jpg}}{%
+  \IfFileExists{#1.JPG}{\includegraphics[width=#2]{#1.JPG}}{%
+  \IfFileExists{#1.jpeg}{\includegraphics[width=#2]{#1.jpeg}}{%
+  \IfFileExists{#1.pdf}{\includegraphics[width=#2]{#1.pdf}}{%
+    \fbox{\parbox[c][#3][c]{\dimexpr#2-2\fboxsep-2\fboxrule\relax}{%
+      \centering\footnotesize\itshape Imagen pendiente\\[3pt]
+      \upshape\ttfamily\detokenize{#1}}}%
+  }}}}}%
+}
+
+\newcommand{\foto}[4][0.85\linewidth]{%
+  \begin{figure}[H]
+    \centering
+    \imagenOHueco{#2}{#1}{6cm}
+    \caption{#3}
+    \label{#4}
+  \end{figure}%
+}
+
+\newcommand{\subfoto}[4][0.48\linewidth]{%
+  \begin{subfigure}[t]{#1}
+    \centering
+    \imagenOHueco{#2}{\linewidth}{4.5cm}
+    \caption{#3}
+    \label{#4}
+  \end{subfigure}%
+}
+
+% Recuadro para las partes que faltan por redactar. Buscar "\pendiente"
+% antes de entregar: no debe quedar ninguno.
+\newcommand{\pendiente}[1]{%
+  \par\medskip\noindent
+  \fcolorbox{orange!80!black}{orange!8}{%
+    \parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{%
+      \small\textbf{Pendiente.} #1}}%
+  \par\medskip
+}
+
+% Logos de la portada: si no se han subido, no rompen la compilación
+\newcommand{\logoSiExiste}[2]{\IfFileExists{#2}{\includegraphics[#1]{#2}}{}}
+
+% ===================================================================
+\begin{document}
+
+% ------------------------------ PORTADA ----------------------------
+\begin{titlepage}
+  \begin{minipage}{0.15\linewidth}
+    \hspace*{-2.5cm}
+    \noindent
+    \logoSiExiste{scale=0.5}{imagenes layout/EscUpm.png} \qquad\qquad
+  \end{minipage}
+  \begin{minipage}{0.5\linewidth}
+    \begin{center}
+      \huge{Universidad Politécnica\\de Madrid}\\
+      \vspace*{0.5cm}
+      \Large{\textbf{Escuela Técnica Superior de \\Ingeniería y Diseño Industrial}}
+    \end{center}
+  \end{minipage}
+  \begin{minipage}{0.1\linewidth}
+    \logoSiExiste{scale=0.4}{imagenes layout/logo.png}
+  \end{minipage}
+
+  \vspace*{1cm}
+  \begin{center}
+    \Large{Grado en Ingeniería en Electrónica Industrial y Automática}
+  \end{center}
+
+  \vspace*{1cm}
+  \begin{center}
+    \huge{Sistemas Electrónicos Digitales}
+  \end{center}
+
+  \vspace*{0.6cm}
+  \begin{center}
+  {\huge\bfseries
+   TRABAJO DE VHDL\\[0.4cm]
+   CARRETERA COCHE\par}
+  \vspace*{0.3cm}
+  {\large Oferta 7.1 · Nexys~4~DDR\par}
+  \end{center}
+
+  \vspace*{2.5cm}
+  \noindent
+  \large
+  % Las matriculas se ponen solo en Overleaf: el repositorio es publico
+  \begin{tabular}{ll}
+    \textbf{Autores:} & Erick Mollinedo Lara \quad \_\_\_\_\_ \\
+                      & Paula Verdejo Rodríguez \quad \_\_\_\_\_ \\
+                      & Iker Muñoz Arriero \quad \_\_\_\_\_ \\
+  \end{tabular}
+
+  \vspace*{0.8cm}
+  \noindent
+  \large{Tutor: Alberto Brunete González}
+
+  \vspace*{0.3cm}
+  \noindent
+  \large{Grupo de trabajo: 05}
+
+  \vfill
+  \begin{center}
+    Madrid, diciembre de 2026                  % <-- comprobar fecha de entrega
+  \end{center}
+\end{titlepage}
+
+% ------------------------------ ÍNDICES ----------------------------
+\newpage
+\hypertarget{indice}{}
+\tableofcontents
+\newpage
+\listoffigures
+\listoftables
+\lstlistoflistings
+\newpage
+
+% ===================================================================
+\section{INTRODUCCIÓN}
+% ===================================================================
+
+Este trabajo implementa en VHDL un juego de conducción para la placa
+Nexys~4~DDR de Digilent (FPGA Artix-7 \texttt{xc7a100tcsg324-1}), diseñado con
+Vivado~2024.1. Corresponde a la propuesta 7.1 de la oferta de trabajos del
+curso 2026-2027:
+
+\begin{quote}
+\itshape
+Diseñe un juego de coches en el que hay que mantener al coche dentro de la
+carretera. Para ello utilice los displays de 7 segmentos y los LEDs de la placa
+para simular una carretera que se va moviendo a izquierda y a derecha, y los
+pulsadores para mover el coche a la derecha y a la izquierda. Se valorará
+niveles de dificultad, tipos de coches, velocidad creciente, etc.
+\end{quote}
+
+En nuestro diseño, los ocho displays de 7 segmentos son la carretera vista
+desde arriba. Cada dígito es un carril, y tres de sus segmentos forman tres
+filas de carretera. La carretera baja una fila en cada paso del juego y gira al
+azar. El coche es el punto decimal y se mueve con los pulsadores izquierdo y
+derecho. Si se sale del asfalto, la partida termina y los displays muestran los
+puntos conseguidos. Los LEDs indican en qué estado está el juego.
+
+El sistema está dividido en trece entidades. Cada integrante diseña y prueba
+las suyas por separado, a partir de un contrato común que fija sus puertos, y
+una entidad \texttt{TOP} las conecta. El trabajo se ha llevado en un
+repositorio de Git compartido.
+
+La memoria se organiza así:
+\begin{itemize}[leftmargin=*]
+  \item la Sección~\ref{sec:requisitos} recoge los requisitos de la oferta y
+        cómo se cumplen;
+  \item la Sección~\ref{sec:juego} explica cómo se juega;
+  \item la Sección~\ref{sec:organizacion} describe el reparto del trabajo;
+  \item la Sección~\ref{sec:arquitectura} presenta la arquitectura del sistema;
+  \item la Sección~\ref{sec:modulos} detalla cada módulo;
+  \item las Secciones~\ref{sec:verificacion} y~\ref{sec:placa} recogen la
+        verificación por simulación y la prueba en la placa;
+  \item las Secciones~\ref{sec:problemas} y~\ref{sec:mejoras} tratan los
+        problemas resueltos y las mejoras;
+  \item la Sección~\ref{sec:conclusiones} resume las conclusiones.
+\end{itemize}
+
+% ===================================================================
+\section{REQUISITOS}
+\label{sec:requisitos}
+% ===================================================================
+
+\subsection{Requisitos comunes a todos los trabajos}
+
+La oferta fija cinco requisitos para todos los trabajos de VHDL. La
+Tabla~\ref{tab:req_comunes} indica cómo los cumple el diseño.
+
+\begin{table}[H]
+  \centering
+  \caption{Requisitos comunes de la oferta y cómo se cumplen.}
+  \label{tab:req_comunes}
+  \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{4.2cm} X}
+    \toprule
+    Requisito & Cómo se cumple \\
+    \midrule
+    Entradas manuales y salidas &
+      Entradas: pulsadores BTNL, BTNR y BTNC, botón CPU\_RESET e interruptores
+      SW1--SW0. Salidas: los ocho displays de 7 segmentos y los LEDs LD0--LD2. \\
+    Sincronizar las entradas &
+      Cada pulsador pasa por un sincronizador (\texttt{SYNCHRNZR}) dentro de
+      \texttt{ENTRADAS}, y cada interruptor por otro dentro del \texttt{TOP}. \\
+    Usar el reloj de la placa &
+      Todo el diseño es síncrono con el reloj de 100~MHz de la placa (pin E3).
+      Los tiempos del juego se obtienen contando ciclos, sin generar relojes
+      nuevos. \\
+    Usar una señal de RESET &
+      CPU\_RESET llega a todos los módulos con estado como \texttt{RESET\_N},
+      activo a nivel bajo y asíncrono. \\
+    Usar una máquina de estados &
+      \texttt{FSM\_JUEGO}: máquina de Moore con los estados ESPERA, JUEGO y FIN
+      (Sección~\ref{sec:fsm}). \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Requisitos de la propuesta 7.1}
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Carretera que se mueve a izquierda y derecha:} la carretera
+        baja por los displays y, en cada paso, la fila nueva gira un carril a
+        la izquierda, uno a la derecha o sigue recta, al azar (LFSR).
+  \item \textbf{Displays y LEDs:} la carretera y el coche se ven en los
+        displays de 7 segmentos, y los LEDs muestran el estado del juego. La
+        Sección~\ref{sec:decisiones} explica por qué se eligió esta forma de
+        representarlo.
+  \item \textbf{Pulsadores para mover el coche:} BTNL y BTNR mueven el coche un
+        carril por pulsación.
+  \item \textbf{Se valoran niveles de dificultad, tipos de coche y velocidad
+        creciente:} son las tres mejoras del trabajo, una por integrante
+        (Sección~\ref{sec:mejoras}). La versión base ya permite elegir entre
+        cuatro velocidades con SW1--SW0.
+\end{itemize}
+
+% ===================================================================
+\section{FUNCIONAMIENTO DEL JUEGO}
+\label{sec:juego}
+% ===================================================================
+
+\subsection{La carretera en los displays}
+
+Cada uno de los ocho dígitos es un \textbf{carril}. El carril~0 es el dígito
+de la izquierda (ánodo AN7) y el carril~7 el de la derecha (AN0); en general,
+el dígito $d$ muestra el carril $7-d$. De cada dígito se usan tres segmentos
+horizontales como tres \textbf{filas} de carretera:
+\begin{itemize}[leftmargin=*]
+  \item el segmento \textbf{a} es la fila de lejos, la que acaba de entrar;
+  \item el segmento \textbf{g} es la fila del medio;
+  \item el segmento \textbf{d} es la fila de cerca, en la que está el coche.
+\end{itemize}
+
+Cada fila se guarda como \texttt{IZQ}, el primer carril de asfalto empezando
+por la izquierda. El asfalto ocupa los carriles \texttt{IZQ} a
+\texttt{IZQ+ANCHO-1}, con $\texttt{ANCHO}=3$. Lo que se enciende son los dos
+\textbf{bordes}, en los carriles \texttt{IZQ-1} e \texttt{IZQ+ANCHO}. El
+\textbf{coche} es el punto decimal del dígito en el que está, a la altura de la
+fila de cerca. La Figura~\ref{fig:carretera} muestra un ejemplo.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[x=1cm, y=1cm,
+      apagado/.style={line width=2.5pt, gray!20, line cap=round},
+      encendido/.style={line width=2.5pt, red!75!black, line cap=round}]
+    \foreach \c in {0,...,7} {
+      \pgfmathtruncatemacro{\d}{7-\c}
+      \draw[rounded corners=2pt, gray!60] ({\c*1.1-0.05},-0.3) rectangle ({\c*1.1+0.85},1.5);
+      \foreach \y in {0, 0.6, 1.2}
+        \draw[apagado] ({\c*1.1+0.15},\y) -- ({\c*1.1+0.65},\y);
+      \fill[gray!20] ({\c*1.1+0.77},-0.05) circle (2pt);
+      \node[font=\scriptsize] at ({\c*1.1+0.4},-0.6) {\c};
+      \node[font=\scriptsize, gray!70!black] at ({\c*1.1+0.4},1.8) {AN\d};
+    }
+    % Bordes encendidos: lejos IZQ = 1, medio IZQ = 2, cerca IZQ = 3
+    \foreach \c/\y in {0/1.2, 4/1.2, 1/0.6, 5/0.6, 2/0, 6/0}
+      \draw[encendido] ({\c*1.1+0.15},\y) -- ({\c*1.1+0.65},\y);
+    % Coche en el carril 4
+    \fill[blue!70!black] ({4*1.1+0.77},-0.05) circle (3pt);
+    \node[anchor=east, font=\small] at (-0.3,1.2) {lejos (a)};
+    \node[anchor=east, font=\small] at (-0.3,0.6) {medio (g)};
+    \node[anchor=east, font=\small] at (-0.3,0)   {cerca (d)};
+    \node[anchor=east, font=\scriptsize] at (-0.3,-0.6) {carril};
+    \node[anchor=east, font=\scriptsize] at (-0.3,1.8) {ánodo};
+  \end{tikzpicture}
+  \caption{Ejemplo de carretera. Los bordes encendidos marcan el asfalto de
+           cada fila: carriles 1--3 lejos, 2--4 en medio y 3--5 cerca. El coche
+           (punto azul) va por el carril~4 y no choca.}
+  \label{fig:carretera}
+\end{figure}
+
+\subsection{Cómo se juega}
+
+\begin{enumerate}[leftmargin=*]
+  \item Al encender la placa o pulsar CPU\_RESET, el juego está en
+        \textbf{ESPERA}: se enciende LD0, la carretera está recta
+        (\texttt{IZQ}~$=2$ en las tres filas) y el coche está en el carril~3.
+  \item Con SW1--SW0 se elige la velocidad (Tabla~\ref{tab:velocidades}).
+  \item \textbf{BTNC} empieza la partida y el juego pasa a \textbf{JUEGO}
+        (LD1). En cada paso, la carretera baja una fila y entra por arriba una
+        fila nueva que gira al azar.
+  \item \textbf{BTNL} y \textbf{BTNR} mueven el coche un carril a la izquierda
+        o a la derecha.
+  \item Si el coche queda fuera del asfalto de la fila de cerca,
+        \textbf{choca}: el juego pasa a \textbf{FIN} (LD2) y los cuatro
+        dígitos de la derecha muestran los puntos, uno por cada paso que ha
+        bajado la carretera.
+  \item BTNC vuelve a ESPERA, y otra pulsación empieza una partida nueva.
+\end{enumerate}
+
+\begin{table}[H]
+  \centering
+  \caption{Velocidad del juego según los interruptores.}
+  \label{tab:velocidades}
+  \begin{tabular}{ccc}
+    \toprule
+    SW1 SW0 & Periodo de cada paso & Pasos por segundo \\
+    \midrule
+    0 0 & 800 ms & 1,25 \\
+    0 1 & 600 ms & 1,67 \\
+    1 0 & 400 ms & 2,5 \\
+    1 1 & 250 ms & 4 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Entradas y salidas de la placa}
+
+\begin{table}[H]
+  \centering
+  \caption{Entradas y salidas de la Nexys~4~DDR que usa el juego.}
+  \label{tab:es}
+  \begin{tabularx}{\linewidth}{l l l X}
+    \toprule
+    Tipo & Elemento & Puerto del \texttt{TOP} & Uso \\
+    \midrule
+    Reloj      & Oscilador 100~MHz & \texttt{CLK}        & Reloj de todo el diseño \\
+    Pulsadores & CPU\_RESET        & \texttt{CPU\_RESETN} & Reinicia todo (activo a nivel bajo) \\
+               & BTNC              & \texttt{BTNC}       & Empezar la partida / volver a ESPERA \\
+               & BTNL              & \texttt{BTNL}       & Coche un carril a la izquierda \\
+               & BTNR              & \texttt{BTNR}       & Coche un carril a la derecha \\
+    Interruptores & SW1--SW0       & \texttt{SW(1..0)}   & Velocidad \\
+    LEDs       & LD0--LD2          & \texttt{LED(2..0)}  & Estado: ESPERA, JUEGO o FIN \\
+    Displays   & 8 dígitos         & \texttt{AN}, \texttt{SEG}, \texttt{DP} & Carretera, coche y puntos \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+% ===================================================================
+\section{ORGANIZACIÓN DEL TRABAJO}
+\label{sec:organizacion}
+% ===================================================================
+
+\subsection{Roles y reparto por entidades}
+
+El trabajo se reparte de forma que los módulos de cada integrante no dependen
+de los de los demás. Así, cada uno puede programar y probar su parte por
+separado, y el \texttt{TOP} las junta al final (Tabla~\ref{tab:reparto}).
+
+\begin{table}[H]
+  \centering
+  \caption{Reparto del trabajo.}
+  \label{tab:reparto}
+  \begin{tabularx}{\linewidth}{l >{\raggedright\arraybackslash}p{3.4cm} X}
+    \toprule
+    Integrante & Rol & Entidades y tareas \\
+    \midrule
+    Erick Mollinedo Lara & Control e integración &
+      Bloques de las prácticas (\texttt{SYNCHRNZR}, \texttt{DEBOUNCER},
+      \texttt{EDGEDTCTR}, \texttt{DECODER}), \texttt{ENTRADAS},
+      \texttt{FSM\_JUEGO}, \texttt{TOP}, restricciones, prueba en la placa y
+      montaje de la memoria. \\
+    Iker Muñoz Arriero & Temporización y visualización &
+      \texttt{TEMPORIZADOR}, \texttt{MARCADOR} y \texttt{PANTALLA}. \\
+    Paula Verdejo Rodríguez & Lógica del juego &
+      \texttt{LFSR}, \texttt{CARRETERA} y \texttt{COCHE}. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\pendiente{Confirmar entre los tres los nombres de los roles de la
+Tabla~\ref{tab:reparto} y quién prepara la presentación.}
+
+\subsection{El contrato entre módulos}
+
+Antes de programar se escribió un documento de diseño
+(\texttt{docs/diseno.md} en el repositorio) que hace de contrato entre los
+tres. Para cada módulo fija la entidad con sus puertos y genéricos exactos y
+el comportamiento esperado. Las reglas del grupo (\texttt{docs/normas.md})
+son:
+\begin{itemize}[leftmargin=*]
+  \item nadie cambia un puerto ni un genérico sin hablarlo antes con el grupo
+        y cambiarlo primero en el diseño;
+  \item cada uno toca solo sus ficheros, y si un fallo está en el módulo de
+        otro, se le avisa;
+  \item cada módulo tiene su banco de pruebas, y una tarea no está terminada
+        hasta que este pasa.
+\end{itemize}
+
+\subsection{Tareas}
+
+Cada integrante tiene un plan con sus tareas en orden
+(\texttt{docs/plan\_<nombre>.md}). Las de Erick son:
+\begin{enumerate}[label=\textbf{Tarea \arabic*.}, start=0, leftmargin=*, align=left]
+  \item Copiar y adaptar los bloques de las prácticas 2 y 3.
+  \item \texttt{ENTRADAS}: sincronizador, antirrebote y detector de flanco
+        para los tres pulsadores.
+  \item \texttt{FSM\_JUEGO}: la máquina de estados del juego.
+  \item \texttt{TOP}, restricciones y prueba en la placa.
+  \item Montaje de la memoria.
+\end{enumerate}
+
+\pendiente{Iker y Paula: añadir aquí la lista de tareas de vuestro plan.}
+
+\subsection{Repositorio y herramientas}
+
+El código está en un repositorio público de GitHub:
+\url{https://github.com/vaulthunter44/sed-carretera-coche}. Todos trabajan
+sobre la rama \texttt{main}, cada uno con su propia identidad de Git, y se
+hace un commit por tarea del plan. Antes de subir cambios se hace
+\texttt{git pull --rebase}.
+
+Para simular se usa \textbf{nvc}, un simulador libre de VHDL, con el script
+\texttt{sim/run.sh}. Compila en VHDL-93, que es lo mismo que usa Vivado por
+defecto, así que lo que pasa en nvc también lo acepta Vivado. Como
+alternativa sin instalar nada se puede usar EDA Playground. La síntesis, la
+implementación y la programación de la placa se hacen con Vivado~2024.1, y
+la memoria con \LaTeX{} en Overleaf.
+
+\pendiente{Al final del trabajo, añadir una tabla con la actividad del
+repositorio: commits de cada integrante y fechas
+(\texttt{git shortlog -sn} y \texttt{git log --date=short}).}
+
+% ===================================================================
+\section{ARQUITECTURA DEL SISTEMA}
+\label{sec:arquitectura}
+% ===================================================================
+
+\subsection{Diagrama de bloques}
+
+La Figura~\ref{fig:bloques} muestra los bloques del \texttt{TOP} y las
+señales entre ellos. El color indica quién ha diseñado cada bloque.
+
+\begin{figure}[H]
+  \centering
+  \resizebox{\linewidth}{!}{%
+  \begin{tikzpicture}[
+      bloque/.style={draw, thick, minimum width=2.8cm, minimum height=1.3cm,
+                     align=center, font=\small},
+      erick/.style={bloque, fill=green!12},
+      iker/.style={bloque, fill=orange!15},
+      paula/.style={bloque, fill=violet!12},
+      flecha/.style={-{Latex[length=2mm]}, thick},
+      senal/.style={font=\scriptsize},
+      punto/.style={circle, fill, inner sep=1.2pt},
+    ]
+    % Bloques
+    \node[erick] (ent) at (0,5)    {ENTRADAS};
+    \node[erick] (sws) at (0,0)    {SYNCHRNZR\\$\times$2};
+    \node[erick] (fsm) at (5,5)    {FSM\_JUEGO};
+    \node[iker]  (tmp) at (5,0)    {TEMPORIZADOR};
+    \node[paula, minimum height=1.6cm] (coc) at (10,7.5) {COCHE};
+    \node[paula] (car) at (10,4.2) {CARRETERA};
+    \node[paula] (lfs) at (10,1.8) {LFSR};
+    \node[iker]  (mar) at (10,-0.8) {MARCADOR};
+    \node[iker, minimum height=6cm] (pan) at (15,3.5) {PANTALLA};
+
+    % Entradas de la placa
+    \foreach \y/\nombre in {0.4/BTNL, 0/BTNR, -0.4/BTNC}
+      \draw[flecha] ([xshift=-1.6cm, yshift=\y cm]ent.west)
+        node[left, senal] {\nombre} -- ([yshift=\y cm]ent.west);
+    \draw[flecha] ([xshift=-1.6cm]sws.west) node[left, senal] {SW[1:0]} -- (sws.west);
+
+    % Pulsos de los botones
+    \draw[flecha] (ent.north) |- node[pos=0.75, above, senal] {p\_izq, p\_der}
+      ([yshift=5mm]coc.west);
+    \draw[flecha] (ent.east) -- node[above, senal] {p\_ini} (fsm.west);
+
+    % Choque y LEDs
+    \draw[flecha] ([yshift=-3mm]coc.west) -| node[pos=0.25, above, senal] {choque}
+      ([xshift=5mm]fsm.north);
+    \draw[flecha] ([xshift=-5mm]fsm.north) -- ++(0,1.2) node[above, senal] {LED[2:0]};
+
+    % Salidas de la FSM
+    \draw[flecha] ([yshift=3mm]fsm.east) -- ++(0.9,0)
+      |- node[pos=0.25, left, senal, align=right] {reiniciar\\en\_juego}
+      ([yshift=-6mm]coc.west);
+    \draw[flecha] ([yshift=-4mm]fsm.east) -- node[pos=0.35, above, senal] {reiniciar}
+      ([yshift=4mm]car.west);
+    \node[punto] (r1) at (8.1,4.6) {};
+    \draw[flecha] (r1.center) |- ([yshift=3mm]mar.west);
+    \draw[flecha] (fsm.south) -- node[right, senal] {en\_juego} (tmp.north);
+
+    % Temporizador
+    \draw[flecha] (sws.east) -- node[above, senal] {sw\_sync} (tmp.west);
+    \draw[flecha] ([yshift=2mm]tmp.east) -- node[above, senal] {tick\_paso} ++(1.2,0)
+      coordinate (t1) |- ([yshift=-4mm]car.west);
+    \node[punto] at (t1) {};
+    \draw[flecha] (t1) |- ([yshift=-2mm]mar.west);
+    \draw[flecha] (tmp.south) -- ++(0,-1.6)
+      -| node[pos=0.25, below, senal] {tick\_refr} ([xshift=-8mm, yshift=-26mm]pan.west)
+      -- ([yshift=-26mm]pan.west);
+
+    % Carretera y coche
+    \draw[flecha] (lfs.north) -- node[right, senal] {aleatorio} (car.south);
+    \draw[flecha] (car.north) -- node[right, senal] {izq\_cerca} (coc.south);
+
+    % Hacia la pantalla
+    \draw[flecha] (car.east) -- node[above, senal, align=center]
+      {izq\_lejos\\izq\_medio\\izq\_cerca} (car.east -| pan.west);
+    \draw[flecha] (coc.east) -- node[above, senal] {carril} ++(1.2,0)
+      |- ([yshift=23mm]pan.west);
+    \draw[flecha] ([xshift=-12mm, yshift=-5mm]pan.west)
+      node[left, senal, align=right] {modo\_puntos\\\textit{(de FSM\_JUEGO)}}
+      -- ([yshift=-5mm]pan.west);
+    \draw[flecha] (mar.east) -- ++(0.9,0)
+      |- node[pos=0.75, above, senal] {puntos} ([yshift=-21mm]pan.west);
+
+    % Salidas a la placa
+    \foreach \y/\nombre in {1/{AN[7:0]}, 0/{SEG[6:0]}, -1/DP}
+      \draw[flecha] ([yshift=\y cm]pan.east) -- ++(1.4,0) node[right, senal] {\nombre};
+
+    % Leyenda
+    \node[erick, minimum width=1.4cm, minimum height=0.55cm, font=\scriptsize] at (0,-3.4) {Erick};
+    \node[iker,  minimum width=1.4cm, minimum height=0.55cm, font=\scriptsize] at (2,-3.4) {Iker};
+    \node[paula, minimum width=1.4cm, minimum height=0.55cm, font=\scriptsize] at (4,-3.4) {Paula};
+  \end{tikzpicture}}
+  \caption{Diagrama de bloques del \texttt{TOP}. No se dibujan \texttt{CLK} ni
+           \texttt{CPU\_RESETN}: el reloj llega a todos los bloques, y el
+           reset a todos los que tienen \texttt{RESET\_N}.}
+  \label{fig:bloques}
+\end{figure}
+
+El funcionamiento global es el siguiente:
+\begin{itemize}[leftmargin=*]
+  \item \texttt{ENTRADAS} limpia los pulsadores y da un pulso de un ciclo por
+        pulsación.
+  \item \texttt{FSM\_JUEGO} decide en qué estado está el juego y, con sus
+        salidas, reinicia la carretera, el coche y los puntos
+        (\texttt{reiniciar}), deja correr el tiempo (\texttt{en\_juego}) o
+        pide mostrar los puntos (\texttt{modo\_puntos}).
+  \item \texttt{TEMPORIZADOR} marca el ritmo: \texttt{tick\_paso} hace bajar la
+        carretera y suma un punto, y \texttt{tick\_refr} hace avanzar el
+        multiplexado de los displays.
+  \item \texttt{CARRETERA} guarda las tres filas y usa \texttt{LFSR} para
+        decidir los giros. \texttt{COCHE} guarda el carril del coche y detecta
+        el choque comparándolo con la fila de cerca.
+  \item \texttt{MARCADOR} cuenta los puntos en BCD, y \texttt{PANTALLA} lo
+        dibuja todo en los ocho displays.
+\end{itemize}
+
+\subsection{Convenciones comunes}
+
+Todos los módulos siguen las mismas reglas, fijadas en el contrato:
+\begin{itemize}[leftmargin=*]
+  \item Todo es síncrono con el flanco de subida de \texttt{CLK} (100~MHz).
+  \item \texttt{RESET\_N} es activo a nivel bajo y asíncrono, como en la FSM
+        de la Práctica~3.
+  \item \textbf{Valor inicial igual al valor de reset.} Cada registro se
+        declara con el mismo valor que le da el reset. La FPGA arranca con esos
+        valores, así que el juego funciona nada más programar la placa, sin
+        pulsar CPU\_RESET.
+  \item Un \textbf{pulso} es una señal que vale \texttt{'1'} durante un único
+        ciclo de reloj.
+  \item Los puertos son solo \texttt{std\_logic} y \texttt{std\_logic\_vector}.
+        Por dentro se usa \texttt{IEEE.NUMERIC\_STD}; no se usan
+        \texttt{std\_logic\_arith} ni \texttt{std\_logic\_unsigned}.
+  \item Ánodos y segmentos son activos a nivel bajo, con el mismo orden que el
+        decodificador de la Práctica~2:
+        \texttt{SEG(6)}~$=$~a, \ldots, \texttt{SEG(0)}~$=$~g.
+\end{itemize}
+
+\subsection{Uso de genéricos}
+
+Los valores que cambian entre la placa y la simulación, o que se quieren poder
+ajustar, son genéricos (Tabla~\ref{tab:genericos}). En la placa se usan los
+valores por defecto. En los bancos de pruebas se usan valores pequeños, para
+que la simulación dure microsegundos en vez de segundos.
+
+\begin{table}[H]
+  \centering
+  \caption{Genéricos del diseño.}
+  \label{tab:genericos}
+  \begin{tabularx}{\linewidth}{l >{\raggedright\arraybackslash}p{3.1cm} r r X}
+    \toprule
+    Genérico & Módulos & Placa & Simul. & Significado \\
+    \midrule
+    \texttt{N\_ANTIRREBOTE} & \texttt{ENTRADAS}, \texttt{TOP} & 1\,000\,000 & 4 &
+      Ciclos que la entrada debe estar estable (10~ms) \\
+    \texttt{CICLOS\_MS}     & \texttt{TEMPORIZADOR}, \texttt{TOP} & 100\,000 & 2 &
+      Ciclos de reloj en 1~ms \\
+    \texttt{CICLOS\_REFR}   & \texttt{TEMPORIZADOR}, \texttt{TOP} & 100\,000 & 3 &
+      Ciclos que se enciende cada dígito \\
+    \texttt{ANCHO}          & \texttt{CARRETERA}, \texttt{COCHE}, \texttt{PANTALLA} & 3 & 3 &
+      Carriles de asfalto \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Además, para no repetir código, las tres cadenas iguales de \texttt{ENTRADAS}
+y los dos sincronizadores de los interruptores en el \texttt{TOP} se crean con
+\texttt{for \ldots\ generate}.
+
+\subsection{Decisiones de diseño}
+\label{sec:decisiones}
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Cómo se ve la carretera.} Se valoraron dos opciones: la
+        carretera en los 16 LEDs con los puntos en los displays, o la carretera
+        en los displays con tres filas. La primera es más sencilla, pero solo
+        enseña la fila actual y las curvas llegan sin aviso. Se eligió la
+        segunda porque deja ver la curva antes de que llegue y es lo que decía
+        la propuesta entregada.
+  \item \textbf{Bordes encendidos y asfalto apagado.} Con solo tres filas, la
+        pantalla quedaría demasiado cargada si se encendiera todo el arcén.
+  \item \textbf{LEDs.} Indican el estado del juego, como la FSM de la
+        Práctica~3. Mostrar vidas en ellos queda para la mejora de tipos de
+        coche o vidas.
+  \item \textbf{Puntos.} El paso en el que la carretera se mueve bajo el coche
+        y provoca el choque también suma un punto. Quitarlo obligaría a
+        retrasar la suma un ciclo y cruzarla con el choque, y no compensa.
+\end{itemize}
+
+% ===================================================================
+\section{DESCRIPCIÓN DE LOS MÓDULOS}
+\label{sec:modulos}
+% ===================================================================
+
+\subsection{Bloques reutilizados de las prácticas (Erick)}
+\label{sec:bloques}
+
+Cuatro bloques vienen de las prácticas 2 y 3. Se copiaron con los mínimos
+cambios posibles (Tabla~\ref{tab:bloques}).
+
+\begin{table}[H]
+  \centering
+  \caption{Bloques reutilizados y cambios respecto a las prácticas.}
+  \label{tab:bloques}
+  \begin{tabularx}{\linewidth}{l c X}
+    \toprule
+    Entidad & Origen & Cambio \\
+    \midrule
+    \texttt{SYNCHRNZR} & P2 & Valor inicial \texttt{"00"} del registro interno \\
+    \texttt{DEBOUNCER} & P3 & Ninguno: ya tenía valores iniciales \\
+    \texttt{EDGEDTCTR} & P2 & Patrón \texttt{"011"} en vez de \texttt{"100"}, y valor inicial \\
+    \texttt{DECODER}   & P2 & Se quitan \texttt{std\_logic\_arith} y \texttt{std\_logic\_unsigned}, que no usaba \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{itemize}[leftmargin=*]
+  \item \texttt{SYNCHRNZR} pasa una entrada asíncrona por varios biestables en
+        cadena para evitar la metaestabilidad.
+  \item \texttt{DEBOUNCER} solo deja pasar un cambio cuando la entrada lleva
+        \texttt{N\_CICLOS} ciclos seguidos con el valor nuevo; un rebote más
+        corto reinicia la cuenta.
+  \item \texttt{EDGEDTCTR} convierte un nivel en un pulso de un ciclo.
+  \item \texttt{DECODER} convierte una cifra BCD en los siete segmentos, y lo
+        usa \texttt{PANTALLA} para mostrar los puntos.
+\end{itemize}
+
+El cambio importante es el del detector de flanco. En la Práctica~2 buscaba el
+patrón \texttt{"100"} en las tres últimas muestras de la entrada, es decir, un
+flanco de bajada, y por tanto el pulso salía al \emph{soltar} el botón. En el
+juego, el coche tiene que moverse en cuanto se pulsa, así que se cambió al
+patrón \texttt{"011"} (Código~\ref{lst:edgedtctr}). Cómo se detectó está en la
+Sección~\ref{sec:problemas}.
+
+\begin{lstlisting}[language=VHDL, caption={Detector de flanco al pulsar (\texttt{edgedtctr.vhd}, sin la cabecera).}, label={lst:edgedtctr}]
+architecture BEHAVIORAL of EDGEDTCTR is
+  signal sreg : std_logic_vector(2 downto 0) := (others => '0');
+begin
+  process (CLK)
+  begin
+    if rising_edge(CLK) then
+      sreg <= sreg(1 downto 0) & SYNC_IN;
+    end if;
+  end process;
+
+  with sreg select
+    EDGE <= '1' when "011",
+            '0' when others;
+end BEHAVIORAL;
+\end{lstlisting}
+
+\subsection{ENTRADAS (Erick)}
+
+\texttt{ENTRADAS} recibe los tres pulsadores y da un pulso de un ciclo por
+cada pulsación: \texttt{P\_IZQ} y \texttt{P\_DER} van a \texttt{COCHE}, y
+\texttt{P\_INI} a \texttt{FSM\_JUEGO}. Cada botón pasa por la misma cadena que
+en la Práctica~3:
+\[
+  \texttt{SYNCHRNZR} \;\rightarrow\; \texttt{DEBOUNCER} \;\rightarrow\; \texttt{EDGEDTCTR}
+\]
+
+El orden de la cadena importa. El antirrebote va después del sincronizador
+porque es un circuito síncrono y no debe recibir una señal asíncrona. Va antes
+del detector de flanco porque, si no, cada rebote se convertiría en un pulso
+indistinguible de una pulsación real.
+
+En vez de escribir la cadena tres veces, los botones se juntan en un vector de
+tres bits y un \texttt{for \ldots\ generate} crea las tres cadenas
+(Código~\ref{lst:entradas}). Los puertos de la entidad son los del contrato.
+
+\begin{lstlisting}[language=VHDL, caption={Cuerpo de la arquitectura de \texttt{ENTRADAS} (\texttt{entradas.vhd}).}, label={lst:entradas}]
+  -- Un bit por boton: (0) = izquierda, (1) = derecha, (2) = inicio
+  SIGNAL btn      : std_logic_vector(2 DOWNTO 0);  -- botones tal cual llegan
+  SIGNAL sync_out : std_logic_vector(2 DOWNTO 0);  -- botones sincronizados
+  SIGNAL deb_out  : std_logic_vector(2 DOWNTO 0);  -- botones sin rebotes
+  SIGNAL edge     : std_logic_vector(2 DOWNTO 0);  -- pulso de un ciclo al pulsar
+BEGIN
+  btn <= BTN_INI & BTN_DER & BTN_IZQ;
+
+  -- Una cadena sincronizador -> antirrebote -> detector de flanco por boton
+  cadenas: FOR i IN 0 TO 2 GENERATE
+    Inst_synchrnzr: SYNCHRNZR PORT MAP (
+      CLK      => CLK,
+      ASYNC_IN => btn(i),
+      SYNC_OUT => sync_out(i)
+    );
+
+    Inst_debouncer: DEBOUNCER
+      GENERIC MAP ( N_CICLOS => N_ANTIRREBOTE )
+      PORT MAP (
+        CLK     => CLK,
+        SYNC_IN => sync_out(i),
+        DEB_OUT => deb_out(i)
+      );
+
+    Inst_edgedtctr: EDGEDTCTR PORT MAP (
+      CLK     => CLK,
+      SYNC_IN => deb_out(i),
+      EDGE    => edge(i)
+    );
+  END GENERATE;
+
+  P_IZQ <= edge(0);
+  P_DER <= edge(1);
+  P_INI <= edge(2);
+END structural;
+\end{lstlisting}
+
+Como en la Práctica~3, estos bloques no tienen reset. No lo necesitan, porque
+su contenido se renueva con la entrada en pocos ciclos, y sus valores
+iniciales garantizan que no salga ningún pulso al arrancar.
+
+\subsection{FSM\_JUEGO (Erick)}
+\label{sec:fsm}
+
+\texttt{FSM\_JUEGO} es una máquina de Moore con tres estados
+(Figura~\ref{fig:fsm}). Sigue la estructura de tres procesos de la
+Práctica~3: registro de estado con reset asíncrono, decodificador de estado
+siguiente y decodificador de salidas.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+      >={Latex[length=2mm]}, thick,
+      estado/.style={circle, draw, fill=green!12, minimum size=2.3cm,
+                     align=center, font=\small},
+      etiqueta/.style={font=\footnotesize},
+    ]
+    \node[estado] (esp) at (0,0)   {ESPERA\\[1pt]{\scriptsize\texttt{100 | 001}}};
+    \node[estado] (jue) at (4.5,0) {JUEGO\\[1pt]{\scriptsize\texttt{010 | 010}}};
+    \node[estado] (fin) at (9,0)   {FIN\\[1pt]{\scriptsize\texttt{001 | 100}}};
+
+    \draw[->] (esp) -- node[above, etiqueta] {P\_INI = 1} (jue);
+    \draw[->] (jue) -- node[above, etiqueta] {CHOQUE = 1} (fin);
+    \draw[->] (fin) to[bend left=45] node[below, etiqueta] {P\_INI = 1} (esp);
+
+    \draw[->] (esp) to[loop above] node[above, etiqueta] {P\_INI = 0} (esp);
+    \draw[->] (jue) to[loop above] node[above, etiqueta] {CHOQUE = 0} (jue);
+    \draw[->] (fin) to[loop above] node[above, etiqueta] {P\_INI = 0} (fin);
+
+    \draw[->] ([xshift=-1.6cm]esp.west) node[left, etiqueta, align=right]
+      {RESET\_N\\$=0$} -- (esp.west);
+  \end{tikzpicture}
+  \caption{Diagrama de estados de \texttt{FSM\_JUEGO}. En cada estado se
+           indican las salidas \texttt{REINICIAR}, \texttt{EN\_JUEGO},
+           \texttt{MODO\_PUNTOS} y, tras la barra, \texttt{LED\_ESTADO}.}
+  \label{fig:fsm}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{Salidas de \texttt{FSM\_JUEGO} en cada estado.}
+  \label{tab:fsm_salidas}
+  \begin{tabularx}{\linewidth}{l c c c c X}
+    \toprule
+    Estado & \texttt{REINICIAR} & \texttt{EN\_JUEGO} & \texttt{MODO\_PUNTOS} &
+      \texttt{LED\_ESTADO} & Qué se ve \\
+    \midrule
+    ESPERA & 1 & 0 & 0 & \texttt{"001"} & Carretera recta y coche en el centro \\
+    JUEGO  & 0 & 1 & 0 & \texttt{"010"} & La carretera baja y el coche se mueve \\
+    FIN    & 0 & 0 & 1 & \texttt{"100"} & Los puntos de la partida \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{itemize}[leftmargin=*]
+  \item En \textbf{ESPERA}, \texttt{REINICIAR}~$=1$ mantiene la carretera, el
+        coche y los puntos en su valor inicial.
+  \item En \textbf{JUEGO}, \texttt{EN\_JUEGO}~$=1$ deja correr el temporizador
+        y mover el coche. Un \texttt{P\_INI} en este estado se ignora, para que
+        pulsar BTNC sin querer no corte la partida.
+  \item En \textbf{FIN}, \texttt{MODO\_PUNTOS}~$=1$ hace que la pantalla
+        enseñe los puntos. Estos no cambian, porque \texttt{REINICIAR}~$=0$ y
+        el temporizador está parado.
+  \item \texttt{CHOQUE} solo tiene efecto en JUEGO. En ESPERA no puede haber
+        choque, porque el coche está siempre en el asfalto; en FIN se ignora.
+\end{itemize}
+
+\begin{lstlisting}[language=VHDL, caption={Arquitectura de \texttt{FSM\_JUEGO} (\texttt{fsm\_juego.vhd}).}, label={lst:fsm}]
+architecture behavioral of FSM_JUEGO is
+  type ESTADOS is (ESPERA, JUEGO, FIN);
+  signal current_state : ESTADOS := ESPERA;  -- valor inicial = valor de reset
+  signal next_state    : ESTADOS;
+begin
+  -- Registro de estado con reset asincrono, activo a nivel bajo
+  state_register: process (RESET_N, CLK)
+  begin
+    if RESET_N = '0' then
+      current_state <= ESPERA;
+    elsif rising_edge(CLK) then
+      current_state <= next_state;
+    end if;
+  end process;
+
+  -- Decodificador de estado siguiente
+  nextstate_decod: process (P_INI, CHOQUE, current_state)
+  begin
+    next_state <= current_state;
+    case current_state is
+      when ESPERA =>
+        if P_INI = '1' then
+          next_state <= JUEGO;
+        end if;
+      when JUEGO =>                    -- aqui P_INI no hace nada
+        if CHOQUE = '1' then
+          next_state <= FIN;
+        end if;
+      when FIN =>
+        if P_INI = '1' then
+          next_state <= ESPERA;
+        end if;
+      when others =>
+        next_state <= ESPERA;
+    end case;
+  end process;
+
+  -- Decodificador de salidas (solo depende del estado: Moore)
+  output_decod: process (current_state)
+  begin
+    REINICIAR   <= '0';
+    EN_JUEGO    <= '0';
+    MODO_PUNTOS <= '0';
+    LED_ESTADO  <= (others => '0');
+    case current_state is
+      when ESPERA =>
+        REINICIAR     <= '1';
+        LED_ESTADO(0) <= '1';
+      when JUEGO =>
+        EN_JUEGO      <= '1';
+        LED_ESTADO(1) <= '1';
+      when FIN =>
+        MODO_PUNTOS   <= '1';
+        LED_ESTADO(2) <= '1';
+      when others =>
+        null;
+    end case;
+  end process;
+end behavioral;
+\end{lstlisting}
+
+\subsection{TEMPORIZADOR (Iker)}
+
+Genera los dos ritmos del juego contando ciclos de reloj.
+\texttt{TICK\_PASO} da un pulso cada periodo de juego (800, 600, 400 o 250~ms,
+según \texttt{VELOCIDAD}), solo mientras \texttt{EN}~$=1$.
+\texttt{TICK\_REFR} da un pulso cada \texttt{CICLOS\_REFR} ciclos, siempre,
+para el multiplexado de los displays.
+
+\pendiente{Iker: explicación del diseño, código y simulación de
+\texttt{TEMPORIZADOR}.}
+
+\subsection{MARCADOR (Iker)}
+
+Cuenta los puntos en cuatro cifras BCD, con acarreo entre cifras, a partir del
+contador de la Práctica~2. Cada pulso de \texttt{SUMAR} suma uno, y
+\texttt{REINICIAR} lo pone a 0000. Al llegar a 9999 se queda en 9999.
+
+\pendiente{Iker: explicación del diseño, código y simulación de
+\texttt{MARCADOR}.}
+
+\subsection{PANTALLA (Iker)}
+
+Multiplexa los ocho displays: un contador de dígito avanza con cada
+\texttt{TICK\_REFR}. En modo carretera enciende los bordes de las tres filas y
+el punto decimal del coche (Figura~\ref{fig:carretera}). En modo puntos
+muestra \texttt{PUNTOS} en los cuatro dígitos de la derecha a través de un
+\texttt{DECODER}.
+
+\pendiente{Iker: explicación del diseño, código y simulación de
+\texttt{PANTALLA}.}
+
+\subsection{LFSR (Paula)}
+
+Registro de desplazamiento con realimentación lineal de 16 bits (taps 16, 14,
+13 y 11, de longitud máxima), con semilla \texttt{x"ACE1"}. Se desplaza en
+todos los ciclos, también en ESPERA, así que cada partida sale distinta:
+depende del instante en que se pulsa BTNC. Sus dos bits bajos son
+\texttt{ALEATORIO}.
+
+\pendiente{Paula: explicación del diseño, código y simulación de
+\texttt{LFSR}.}
+
+\subsection{CARRETERA (Paula)}
+
+Guarda las tres filas (\texttt{IZQ\_LEJOS}, \texttt{IZQ\_MEDIO} e
+\texttt{IZQ\_CERCA}). En cada \texttt{TICK\_PASO} las filas bajan una
+posición, y la fila nueva gira a la izquierda, a la derecha o sigue recta según
+\texttt{ALEATORIO}, sin salirse de los límites de los displays.
+\texttt{REINICIAR} la deja recta con \texttt{IZQ}~$=2$.
+
+\pendiente{Paula: explicación del diseño, código y simulación de
+\texttt{CARRETERA}.}
+
+\subsection{COCHE (Paula)}
+
+Guarda el carril del coche, que se mueve con \texttt{P\_IZQ} y \texttt{P\_DER}
+solo mientras \texttt{EN}~$=1$, sin salir de los carriles 0 a 7.
+\texttt{CHOQUE} es combinacional: vale 1 si el carril queda fuera del asfalto
+de la fila de cerca.
+
+\pendiente{Paula: explicación del diseño, código y simulación de
+\texttt{COCHE}.}
+
+\subsection{TOP (Erick)}
+
+El \texttt{TOP} es estructural: declara los componentes de la
+Sección~\ref{sec:modulos} y los conecta según la Figura~\ref{fig:bloques}.
+Además:
+\begin{itemize}[leftmargin=*]
+  \item \texttt{CPU\_RESETN} va directamente a todas las entradas
+        \texttt{RESET\_N}.
+  \item Los dos interruptores pasan cada uno por un \texttt{SYNCHRNZR}, creados
+        con un \texttt{for \ldots\ generate}, antes de entrar en
+        \texttt{VELOCIDAD}.
+  \item Una constante \texttt{ANCHO}~$=3$ se pasa como genérico a
+        \texttt{CARRETERA}, \texttt{COCHE} y \texttt{PANTALLA}, para que los
+        tres usen siempre el mismo ancho de carretera.
+  \item \texttt{SUMAR} del marcador va directamente a \texttt{tick\_paso},
+        porque el temporizador solo da pasos durante el juego.
+\end{itemize}
+
+Las restricciones (\texttt{constraints/top.xdc}, Anexo~\ref{sec:anexo_xdc}) son
+las líneas del \texttt{Nexys4DDR\_Master.xdc} de clase con los puertos
+renombrados. Los 26 pines se comprobaron uno a uno contra el fichero de clase.
+
+% ===================================================================
+\section{VERIFICACIÓN}
+\label{sec:verificacion}
+% ===================================================================
+
+\subsection{Metodología}
+
+Cada módulo tiene su banco de pruebas en \texttt{sim/<modulo>\_tb.vhd}. Todos
+siguen las mismas reglas:
+\begin{itemize}[leftmargin=*]
+  \item Son \textbf{autocomprobantes}: cada comprobación es un
+        \texttt{assert \ldots\ severity failure}, así que la simulación se para
+        en cuanto algo falla, con un mensaje que dice qué caso ha fallado.
+  \item Los estímulos cambian en el flanco de bajada del reloj, como en la
+        Práctica~3, para no coincidir con el flanco de subida que usan los
+        módulos.
+  \item Usan genéricos pequeños (Tabla~\ref{tab:genericos}) para que la
+        simulación sea corta.
+  \item Terminan solos: el reloj se para con una señal \texttt{fin}, y al final
+        se escribe \texttt{<MODULO>: todas las pruebas OK}
+        (Código~\ref{lst:fin}). Así, un \texttt{failure} siempre es un fallo de
+        verdad (ver el problema~2 de la Sección~\ref{sec:problemas}).
+\end{itemize}
+
+\begin{lstlisting}[language=VHDL, caption={Final común de los bancos de pruebas.}, label={lst:fin}]
+signal fin : boolean := false;  -- a true para parar el reloj
+...
+clk <= not clk after CLK_PERIOD / 2 when not fin else '0';
+...
+-- al final del proceso de estimulos:
+report "<MODULO>: todas las pruebas OK" severity note;
+fin <= true;
+wait;
+\end{lstlisting}
+
+Los bancos de pruebas se ejecutan con \texttt{bash sim/run.sh <modulo>}, que
+compila en VHDL-93 el módulo, los bloques que usa y su banco de pruebas, y lo
+simula con nvc.
+
+\subsection{Bancos de pruebas de Erick}
+
+\begin{table}[H]
+  \centering
+  \caption{Bancos de pruebas de los módulos de Erick y resultado en nvc.}
+  \label{tab:tb_erick}
+  \begin{tabularx}{\linewidth}{l X l}
+    \toprule
+    Banco de pruebas & Casos que comprueba & Resultado \\
+    \midrule
+    \texttt{decoder\_tb} & Las 16 entradas posibles, con su salida esperada &
+      OK (320~ns) \\
+    \texttt{debouncer\_tb} & Salida inicial a 0; un 1 o un 0 de $N-1$ ciclos no
+      pasa; un valor estable pasa justo a los $N$ ciclos; una ráfaga de
+      rebotes de un ciclo no pasa & OK (310~ns) \\
+    \texttt{edgedtctr\_tb} & Sin cambios no hay pulso; al pulsar, un pulso de
+      exactamente un ciclo aunque se mantenga pulsado; al soltar, ningún
+      pulso & OK (250~ns) \\
+    \texttt{entradas\_tb} & Reposo sin pulsos; una pulsación larga da un solo
+      pulso y llega antes de soltar; cada pulso dura un ciclo; una segunda
+      pulsación da otro pulso; un rebote de 2 ciclos no da pulso; cada botón
+      solo activa su salida & OK (2720~ns) \\
+    \texttt{fsm\_juego\_tb} & Reset (con BTNC pulsado); choque en ESPERA;
+      paso a JUEGO solo tras el flanco de reloj (Moore); BTNC en JUEGO se
+      ignora; choque lleva a FIN; FIN se mantiene aunque vuelva a chocar;
+      BTNC vuelve a ESPERA; reset asíncrono en mitad de la partida &
+      OK (290~ns) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+En \texttt{entradas\_tb}, un proceso aparte cuenta los pulsos de cada salida y
+comprueba que ninguno dura más de un ciclo (Código~\ref{lst:contar}).
+
+\begin{lstlisting}[language=VHDL, caption={Contador de pulsos de \texttt{entradas\_tb} (solo la salida \texttt{P\_IZQ}).}, label={lst:contar}]
+contar: process
+  variable ant_izq : std_logic := '0';  -- valor en el ciclo anterior
+begin
+  wait until falling_edge(clk);
+  -- ancho: un pulso no puede seguir a 1 en el ciclo siguiente
+  assert not (p_izq = '1' and ant_izq = '1')
+    report "ancho: un pulso de P_IZQ dura mas de un ciclo."
+    severity failure;
+  if p_izq = '1' and ant_izq = '0' then
+    n_izq <= n_izq + 1;
+  end if;
+  ant_izq := p_izq;
+end process;
+\end{lstlisting}
+
+\foto[\linewidth]{fotos/sim_entradas}{Simulación de \texttt{ENTRADAS}: una
+pulsación de BTNL, con sus señales intermedias, y el pulso de un ciclo en
+\texttt{P\_IZQ}.}{fig:sim_entradas}
+
+\foto[\linewidth]{fotos/sim_fsm_juego}{Simulación de \texttt{FSM\_JUEGO}:
+recorrido ESPERA, JUEGO, FIN, ESPERA y reset asíncrono.}{fig:sim_fsm}
+
+\pendiente{Capturar las dos simulaciones anteriores (Vivado o GTKWave;
+\texttt{bash sim/run.sh <modulo> --ondas} genera el fichero de ondas para
+GTKWave) y guardarlas como \texttt{fotos/sim\_entradas} y
+\texttt{fotos/sim\_fsm\_juego}.}
+
+\subsection{Bancos de pruebas de Iker y Paula}
+
+\pendiente{Iker y Paula: tabla como la Tabla~\ref{tab:tb_erick} con vuestros
+bancos de pruebas (\texttt{temporizador\_tb}, \texttt{marcador\_tb},
+\texttt{pantalla\_tb}, \texttt{lfsr\_tb}, \texttt{carretera\_tb} y
+\texttt{coche\_tb}) y una captura de cada simulación.}
+
+\subsection{Prueba conjunta: \texttt{top\_tb}}
+
+\texttt{top\_tb} es una prueba de humo del juego entero, con
+\texttt{N\_ANTIRREBOTE}~$=4$, \texttt{CICLOS\_MS}~$=2$ y
+\texttt{CICLOS\_REFR}~$=3$. Comprueba en orden:
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{espera:} tras el reset, LD0 encendido y el coche en el carril~3;
+  \item \textbf{empezar:} con SW~$=$~\texttt{"11"}, BTNC lleva a JUEGO;
+  \item \textbf{mover:} BTNL lleva el coche al carril~2;
+  \item \textbf{chocar:} sin tocar nada más, el coche choca antes de 200 pasos,
+        y en FIN el dígito de las unidades muestra una cifra;
+  \item \textbf{reiniciar:} BTNC vuelve a ESPERA, y otra vez BTNC a JUEGO.
+\end{enumerate}
+
+\pendiente{Ejecutar \texttt{bash sim/run.sh top} cuando estén todos los
+módulos y anotar el resultado. Por ahora solo se ha comprobado que el
+\texttt{TOP} y \texttt{top\_tb} compilan y elaboran con las entidades del
+contrato.}
+
+% ===================================================================
+\section{IMPLEMENTACIÓN EN LA PLACA}
+\label{sec:placa}
+% ===================================================================
+
+El proyecto de Vivado incluye todos los ficheros de \texttt{src/} y
+\texttt{constraints/top.xdc}, con \texttt{TOP} como entidad superior.
+
+\pendiente{Síntesis, implementación y bitstream: anotar avisos y recursos
+usados (LUT, biestables) del informe de utilización.}
+
+\begin{table}[H]
+  \centering
+  \caption{Prueba en la placa.}
+  \label{tab:placa}
+  \begin{tabularx}{\linewidth}{X X l}
+    \toprule
+    Acción & Resultado esperado & Resultado \\
+    \midrule
+    Programar la placa o pulsar CPU\_RESET & LD0, carretera recta y coche en
+      el 4.º dígito por la izquierda & \textit{pendiente} \\
+    BTNC & LD1; la carretera empieza a bajar y a girar & \textit{pendiente} \\
+    BTNL y BTNR & El coche se mueve un carril por pulsación & \textit{pendiente} \\
+    Cambiar SW1--SW0 & La partida siguiente va más rápida o más lenta & \textit{pendiente} \\
+    Salirse de la carretera & LD2 y los puntos en los 4 dígitos de la
+      derecha & \textit{pendiente} \\
+    BTNC dos veces & Partida nueva & \textit{pendiente} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\foto{fotos/placa_juego}{El juego en la placa durante una partida.}{fig:placa_juego}
+\foto{fotos/placa_fin}{La placa en FIN, mostrando los puntos.}{fig:placa_fin}
+
+% ===================================================================
+\section{PROBLEMAS RESUELTOS}
+\label{sec:problemas}
+% ===================================================================
+
+Los problemas se han ido apuntando a medida que aparecían, en
+\texttt{docs/problemas.md}.
+
+\subsection{Problema 1: el detector de flanco daba el pulso al soltar}
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Qué pasaba.} El \texttt{EDGEDTCTR} de la Práctica~2 busca el
+        patrón \texttt{"100"}, que es un flanco de bajada: el pulso sale al
+        soltar el botón. En el juego, el coche se movería al levantar el dedo,
+        y con una pulsación larga parecería que reacciona tarde. En la memoria
+        de la Práctica~3 ya se había señalado que, para que el estado cambiara
+        al pulsar, habría que detectar \texttt{"011"}.
+  \item \textbf{Cómo se detectó.} El caso \texttt{pulsar} de
+        \texttt{edgedtctr\_tb} sube la entrada, la deja 10 ciclos a 1 y espera
+        que \texttt{EDGE} valga 1 exactamente un ciclo. Con la versión de la
+        Práctica~2 falla:
+        \texttt{Failure: pulsar: EDGE no vale 1 exactamente un ciclo al pulsar.}
+  \item \textbf{Solución.} Patrón \texttt{"011"}: la muestra más antigua a 0 y
+        las dos más recientes a 1, es decir, el botón se acaba de pulsar.
+  \item \textbf{Comprobación.} \texttt{edgedtctr\_tb} pasa, y su caso
+        \texttt{soltar} comprueba que al soltar ya no sale pulso. Además,
+        \texttt{entradas\_tb} comprueba que el pulso llega mientras el botón
+        sigue pulsado.
+\end{itemize}
+
+\subsection{Problema 2: los bancos de pruebas terminaban con un fallo}
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Qué pasaba.} En las prácticas, el reloj del banco de pruebas
+        no se paraba nunca, y la simulación se terminaba a la fuerza con
+        \texttt{assert false \ldots\ severity failure}. El simulador lo trata
+        como un fallo y devuelve el código de salida 1, igual que cuando una
+        prueba falla de verdad, así que no se puede saber a simple vista ni
+        desde un script si el banco ha pasado.
+  \item \textbf{Cómo se detectó.} Al ejecutar con nvc el
+        \texttt{debouncer\_tb} original de la Práctica~3 salía
+        \texttt{Failure: Simulacion finalizada. Test superado.} con código de
+        salida 1, aunque todas las pruebas habían pasado.
+  \item \textbf{Solución.} La señal \texttt{fin} para el reloj
+        (Código~\ref{lst:fin}). Cuando no quedan eventos, la simulación
+        termina sola.
+  \item \textbf{Comprobación.} El mismo banco termina con
+        \texttt{DEBOUNCER: todas las pruebas OK} y código de salida 0.
+\end{itemize}
+
+\subsection{Problema 3}
+
+\pendiente{Tercer problema resuelto (por ejemplo, alguno que aparezca al
+integrar el \texttt{TOP} o en la placa, o uno de Iker o de Paula).}
+
+% ===================================================================
+\section{MEJORAS}
+\label{sec:mejoras}
+% ===================================================================
+
+Cuando la versión base funcione en la placa, cada integrante añade una de las
+mejoras que valora la oferta:
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Velocidad creciente (Iker):} el \texttt{TEMPORIZADOR} acorta
+        el periodo del paso cada cierto número de pasos.
+  \item \textbf{Niveles de dificultad (Paula):} la anchura de la carretera se
+        elige con interruptores.
+  \item \textbf{Tipos de coche o vidas (Erick):} varias vidas mostradas en los
+        LEDs antes de llegar a FIN, o coches que se comportan de forma
+        distinta.
+\end{enumerate}
+
+\pendiente{Describir cada mejora tal como se haya implementado: cambios en
+los módulos, banco de pruebas y resultado en la placa.}
+
+% ===================================================================
+\section{CONCLUSIONES}
+\label{sec:conclusiones}
+% ===================================================================
+
+\pendiente{Redactar al final, con los resultados de la placa.}
+
+% ===================================================================
+\appendix
+\section{ANEXO: RESTRICCIONES}
+\label{sec:anexo_xdc}
+% ===================================================================
+
+\begin{lstlisting}[language=XDC, basicstyle=\ttfamily\scriptsize, caption={Restricciones de la Nexys~4~DDR (\texttt{constraints/top.xdc}).}, label={lst:xdc}]
+## Reloj de 100 MHz
+set_property -dict { PACKAGE_PIN E3  IOSTANDARD LVCMOS33 } [get_ports { CLK }];        # CLK100MHZ
+create_clock -add -name sys_clk_pin -period 10.00 -waveform {0 5} [get_ports { CLK }];
+
+## Boton CPU RESET (activo a nivel bajo)
+set_property -dict { PACKAGE_PIN C12 IOSTANDARD LVCMOS33 } [get_ports { CPU_RESETN }]; # CPU_RESETN
+
+## Pulsadores: BTNC empieza la partida, BTNL y BTNR mueven el coche
+set_property -dict { PACKAGE_PIN N17 IOSTANDARD LVCMOS33 } [get_ports { BTNC }];       # BTNC
+set_property -dict { PACKAGE_PIN P17 IOSTANDARD LVCMOS33 } [get_ports { BTNL }];       # BTNL
+set_property -dict { PACKAGE_PIN M17 IOSTANDARD LVCMOS33 } [get_ports { BTNR }];       # BTNR
+
+## Interruptores SW1-SW0: velocidad del juego
+set_property -dict { PACKAGE_PIN J15 IOSTANDARD LVCMOS33 } [get_ports { SW[0] }];      # SW0
+set_property -dict { PACKAGE_PIN L16 IOSTANDARD LVCMOS33 } [get_ports { SW[1] }];      # SW1
+
+## LEDs LD0-LD2: estado del juego (ESPERA, JUEGO, FIN)
+set_property -dict { PACKAGE_PIN H17 IOSTANDARD LVCMOS33 } [get_ports { LED[0] }];     # LED0
+set_property -dict { PACKAGE_PIN K15 IOSTANDARD LVCMOS33 } [get_ports { LED[1] }];     # LED1
+set_property -dict { PACKAGE_PIN J13 IOSTANDARD LVCMOS33 } [get_ports { LED[2] }];     # LED2
+
+## Segmentos (activos a nivel bajo): SEG(6) = a ... SEG(0) = g
+set_property -dict { PACKAGE_PIN T10 IOSTANDARD LVCMOS33 } [get_ports { SEG[6] }];     # CA
+set_property -dict { PACKAGE_PIN R10 IOSTANDARD LVCMOS33 } [get_ports { SEG[5] }];     # CB
+set_property -dict { PACKAGE_PIN K16 IOSTANDARD LVCMOS33 } [get_ports { SEG[4] }];     # CC
+set_property -dict { PACKAGE_PIN K13 IOSTANDARD LVCMOS33 } [get_ports { SEG[3] }];     # CD
+set_property -dict { PACKAGE_PIN P15 IOSTANDARD LVCMOS33 } [get_ports { SEG[2] }];     # CE
+set_property -dict { PACKAGE_PIN T11 IOSTANDARD LVCMOS33 } [get_ports { SEG[1] }];     # CF
+set_property -dict { PACKAGE_PIN L18 IOSTANDARD LVCMOS33 } [get_ports { SEG[0] }];     # CG
+
+## Punto decimal (el coche), activo a nivel bajo
+set_property -dict { PACKAGE_PIN H15 IOSTANDARD LVCMOS33 } [get_ports { DP }];         # DP
+
+## Anodos de los 8 digitos (activos a nivel bajo). AN[7] es el de la izquierda
+set_property -dict { PACKAGE_PIN J17 IOSTANDARD LVCMOS33 } [get_ports { AN[0] }];      # AN0
+set_property -dict { PACKAGE_PIN J18 IOSTANDARD LVCMOS33 } [get_ports { AN[1] }];      # AN1
+set_property -dict { PACKAGE_PIN T9  IOSTANDARD LVCMOS33 } [get_ports { AN[2] }];      # AN2
+set_property -dict { PACKAGE_PIN J14 IOSTANDARD LVCMOS33 } [get_ports { AN[3] }];      # AN3
+set_property -dict { PACKAGE_PIN P14 IOSTANDARD LVCMOS33 } [get_ports { AN[4] }];      # AN4
+set_property -dict { PACKAGE_PIN T14 IOSTANDARD LVCMOS33 } [get_ports { AN[5] }];      # AN5
+set_property -dict { PACKAGE_PIN K2  IOSTANDARD LVCMOS33 } [get_ports { AN[6] }];      # AN6
+set_property -dict { PACKAGE_PIN U13 IOSTANDARD LVCMOS33 } [get_ports { AN[7] }];      # AN7
+\end{lstlisting}
+
+\end{document}
