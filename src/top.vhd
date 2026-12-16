@@ -4,7 +4,7 @@ use IEEE.STD_LOGIC_1164.ALL;
 -- TOP del juego Carretera Coche. Es estructural: solo conecta los bloques
 -- segun la tabla de la seccion 3 de docs/diseno.md.
 --   ENTRADAS     -> pulsos de BTNL, BTNR y BTNC
---   FSM_JUEGO    -> estado del juego (ESPERA, JUEGO, FIN) y LEDs
+--   FSM_JUEGO    -> estado, vidas y pausa (ESPERA, JUEGO, PAUSA, FIN)
 --   TEMPORIZADOR -> TICK_PASO (baja la carretera) y TICK_REFR (displays)
 --   LFSR         -> giros al azar de la carretera
 --   CARRETERA    -> las tres filas de la carretera
@@ -15,7 +15,8 @@ entity TOP is
   generic (
     N_ANTIRREBOTE : positive := 1_000_000;  -- 10 ms a 100 MHz
     CICLOS_MS     : positive := 100_000;    -- ciclos de CLK en 1 ms
-    CICLOS_REFR   : positive := 100_000     -- 1 ms por digito
+    CICLOS_REFR   : positive := 100_000;    -- 1 ms por digito
+    CICLOS_PAUSA  : positive := 100_000_000 -- 1 s de pausa al perder una vida
   );
   port (
     CLK        : in  std_logic;
@@ -24,7 +25,7 @@ entity TOP is
     BTNR       : in  std_logic;
     BTNC       : in  std_logic;
     SW         : in  std_logic_vector(1 downto 0);   -- velocidad
-    LED        : out std_logic_vector(2 downto 0);   -- estado del juego
+    LED        : out std_logic_vector(2 downto 0);   -- vidas que quedan
     AN         : out std_logic_vector(7 downto 0);
     SEG        : out std_logic_vector(6 downto 0);
     DP         : out std_logic
@@ -57,15 +58,17 @@ architecture structural of TOP is
   end component;
 
   component FSM_JUEGO
+    generic ( CICLOS_PAUSA : positive );
     port (
       CLK         : in  std_logic;
       RESET_N     : in  std_logic;
       P_INI       : in  std_logic;
       CHOQUE      : in  std_logic;
       REINICIAR   : out std_logic;
+      REAPARECER  : out std_logic;
       EN_JUEGO    : out std_logic;
       MODO_PUNTOS : out std_logic;
-      LED_ESTADO  : out std_logic_vector(2 downto 0)
+      LED_VIDAS   : out std_logic_vector(2 downto 0)
     );
   end component;
 
@@ -154,7 +157,9 @@ architecture structural of TOP is
   -- Interruptores sincronizados
   signal sw_sync : std_logic_vector(1 downto 0);
   -- Salidas de la FSM
-  signal reiniciar, en_juego, modo_puntos : std_logic;
+  signal reiniciar, reaparecer, en_juego, modo_puntos : std_logic;
+  -- Carretera recta y coche al centro: al empezar y al perder una vida
+  signal reiniciar_pista : std_logic;
   -- Ticks del temporizador
   signal tick_paso, tick_refr : std_logic;
   -- Carretera y coche
@@ -186,16 +191,25 @@ begin
     );
   end generate;
 
-  Inst_fsm_juego: FSM_JUEGO port map (
-    CLK         => CLK,
-    RESET_N     => CPU_RESETN,
-    P_INI       => p_ini,
-    CHOQUE      => choque,
-    REINICIAR   => reiniciar,
-    EN_JUEGO    => en_juego,
-    MODO_PUNTOS => modo_puntos,
-    LED_ESTADO  => LED
-  );
+  Inst_fsm_juego: FSM_JUEGO
+    generic map ( CICLOS_PAUSA => CICLOS_PAUSA )
+    port map (
+      CLK         => CLK,
+      RESET_N     => CPU_RESETN,
+      P_INI       => p_ini,
+      CHOQUE      => choque,
+      REINICIAR   => reiniciar,
+      REAPARECER  => reaparecer,
+      EN_JUEGO    => en_juego,
+      MODO_PUNTOS => modo_puntos,
+      LED_VIDAS   => LED
+    );
+
+  -- CARRETERA y COCHE vuelven a su posicion inicial al empezar (REINICIAR) y
+  -- al perder una vida (REAPARECER). MARCADOR y TEMPORIZADOR solo reciben
+  -- REINICIAR: asi los puntos y la velocidad se mantienen tras la pausa.
+  -- En VHDL-93 un port map no admite expresiones, por eso va en una senal.
+  reiniciar_pista <= reiniciar or reaparecer;
 
   Inst_temporizador: TEMPORIZADOR
     generic map (
@@ -222,7 +236,7 @@ begin
     port map (
       CLK       => CLK,
       RESET_N   => CPU_RESETN,
-      REINICIAR => reiniciar,
+      REINICIAR => reiniciar_pista,
       TICK_PASO => tick_paso,
       ALEATORIO => aleatorio,
       IZQ_LEJOS => izq_lejos,
@@ -235,7 +249,7 @@ begin
     port map (
       CLK       => CLK,
       RESET_N   => CPU_RESETN,
-      REINICIAR => reiniciar,
+      REINICIAR => reiniciar_pista,
       EN        => en_juego,
       P_IZQ     => p_izq,
       P_DER     => p_der,

@@ -2,9 +2,11 @@ library IEEE;
 use IEEE.STD_LOGIC_1164.ALL;
 
 -- Prueba de humo del juego completo. Usa genericos pequenos para que la
--- simulacion sea corta: N_ANTIRREBOTE = 4, CICLOS_MS = 2 (1 "ms" = 2 ciclos)
--- y CICLOS_REFR = 3 (cada digito se enciende 3 ciclos).
--- Con SW = "11" el paso es de 250 "ms", es decir, 500 ciclos.
+-- simulacion sea corta: N_ANTIRREBOTE = 4, CICLOS_MS = 2 (1 "ms" = 2 ciclos),
+-- CICLOS_REFR = 3 (cada digito se enciende 3 ciclos) y CICLOS_PAUSA = 200.
+-- Con SW = "11" el paso es de 250 "ms", es decir, 500 ciclos. Una vuelta de
+-- los 8 digitos son 24 ciclos, asi que en la pausa da tiempo a ver la
+-- reaparicion en los displays.
 entity top_tb is
 end top_tb;
 
@@ -13,7 +15,8 @@ architecture BEHAVIORAL of top_tb is
     generic (
       N_ANTIRREBOTE : positive;
       CICLOS_MS     : positive;
-      CICLOS_REFR   : positive
+      CICLOS_REFR   : positive;
+      CICLOS_PAUSA  : positive
     );
     port (
       CLK        : in  std_logic;
@@ -31,10 +34,11 @@ architecture BEHAVIORAL of top_tb is
 
   constant CLK_PERIOD : time := 10 ns;
 
-  -- LEDs de cada estado
-  constant LED_ESPERA : std_logic_vector(2 downto 0) := "001";
-  constant LED_JUEGO  : std_logic_vector(2 downto 0) := "010";
-  constant LED_FIN    : std_logic_vector(2 downto 0) := "100";
+  -- LEDs segun las vidas que quedan (en ESPERA tambien "111", en FIN "000")
+  constant LED_3V : std_logic_vector(2 downto 0) := "111";
+  constant LED_2V : std_logic_vector(2 downto 0) := "011";
+  constant LED_1V : std_logic_vector(2 downto 0) := "001";
+  constant LED_0V : std_logic_vector(2 downto 0) := "000";
 
   -- Anodos (activos a nivel bajo) de los digitos que se miran.
   -- El digito d muestra el carril 7 - d.
@@ -58,7 +62,8 @@ begin
     generic map (
       N_ANTIRREBOTE => 4,
       CICLOS_MS     => 2,
-      CICLOS_REFR   => 3
+      CICLOS_REFR   => 3,
+      CICLOS_PAUSA  => 200
     )
     port map (
       CLK        => clk,
@@ -122,49 +127,59 @@ begin
       assert false report mensaje severity failure;
     end procedure;
   begin
-    -- espera: despues del reset, LED0 y el coche en el carril 3
+    -- espera: despues del reset, las 3 vidas y el coche en el carril 3
     esperar_ciclos(5);
     cpu_resetn <= '1';
     esperar_ciclos(5);
-    assert led = LED_ESPERA
-      report "espera: despues del reset los LEDs no indican ESPERA."
+    assert led = LED_3V
+      report "espera: despues del reset no se ven las 3 vidas."
       severity failure;
     esperar_digito(AN_CARRIL_3, "espera: no se enciende el digito 4.");
     assert dp = '0'
       report "espera: el coche no se ve en el carril 3 (digito 4)."
       severity failure;
 
-    -- empezar: velocidad maxima y BTNC -> JUEGO
+    -- empezar y mover: velocidad maxima, BTNC y BTNL. En ESPERA y en JUEGO
+    -- los LEDs valen "111", pero el coche solo se mueve en JUEGO: si llega
+    -- al carril 2, la partida ha empezado.
     sw <= "11";
     pulsar(btnc);
-    assert led = LED_JUEGO
-      report "empezar: BTNC no lleva a JUEGO."
-      severity failure;
-
-    -- mover: BTNL lleva el coche al carril 2
     pulsar(btnl);
     esperar_digito(AN_CARRIL_2, "mover: no se enciende el digito 5.");
     assert dp = '0'
-      report "mover: el coche no se ve en el carril 2 (digito 5) despues de BTNL."
+      report "mover: el coche no se ve en el carril 2 (digito 5) despues de BTNC y BTNL."
       severity failure;
 
-    -- chocar: sin tocar nada, la carretera acaba girando y el coche choca
-    -- antes de 200 pasos (100 000 ciclos). Despues se ven los puntos.
-    esperar_led(LED_FIN, 100_000, "chocar: el coche no choca en 200 pasos.");
-    esperar_digito(AN_UNIDADES, "chocar: no se enciende el digito 0.");
+    -- primer_choque: sin tocar nada, la carretera acaba girando y el coche
+    -- choca antes de 200 pasos (100 000 ciclos). Se pierde una vida.
+    esperar_led(LED_2V, 100_000, "primer_choque: no se pierde la primera vida.");
+
+    -- reaparecer: durante la pausa el coche vuelve al centro (carril 3)
+    esperar_ciclos(30);
+    esperar_digito(AN_CARRIL_3, "reaparecer: no se enciende el digito 4.");
+    assert led = LED_2V
+      report "reaparecer: la pausa ha terminado antes de mirar el coche."
+      severity failure;
+    assert dp = '0'
+      report "reaparecer: durante la pausa el coche no vuelve al carril 3."
+      severity failure;
+
+    -- sin_vidas: dos choques mas y se acaba la partida. Despues se ven los puntos.
+    esperar_led(LED_1V, 100_000, "sin_vidas: no se pierde la segunda vida.");
+    esperar_led(LED_0V, 100_000, "sin_vidas: no se pierde la ultima vida.");
+    esperar_digito(AN_UNIDADES, "sin_vidas: no se enciende el digito 0.");
     assert seg /= "1111111"
-      report "chocar: en FIN el digito de las unidades esta apagado."
+      report "sin_vidas: en FIN el digito de las unidades esta apagado."
       severity failure;
 
-    -- reiniciar: BTNC -> ESPERA, y otra vez BTNC -> JUEGO
+    -- reiniciar: BTNC -> ESPERA con las 3 vidas, y otra vez BTNC -> partida
+    -- nueva. Si no empezara con 3 vidas, nunca se veria "011".
     pulsar(btnc);
-    assert led = LED_ESPERA
-      report "reiniciar: BTNC en FIN no lleva a ESPERA."
+    assert led = LED_3V
+      report "reiniciar: BTNC en FIN no vuelve a ESPERA con las 3 vidas."
       severity failure;
     pulsar(btnc);
-    assert led = LED_JUEGO
-      report "reiniciar: BTNC en ESPERA no lleva a JUEGO."
-      severity failure;
+    esperar_led(LED_2V, 100_000, "reiniciar: la partida nueva no empieza con 3 vidas.");
 
     report "TOP: todas las pruebas OK" severity note;
     fin <= true;
