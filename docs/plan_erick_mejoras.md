@@ -95,7 +95,7 @@ Resultado esperado: termina sin errores. Elaborar no ejecuta nada; la prueba de 
 - Produce: `FSM_JUEGO(generic CICLOS_PAUSA; CLK, RESET_N, P_INI, CHOQUE; REINICIAR, REAPARECER,
   EN_JUEGO, MODO_PUNTOS, LED_VIDAS(2 downto 0))`, la entidad de ampliaciones 4.1. `LED_ESTADO` desaparece.
 
-- [ ] **Paso 1: reescribir el testbench `fsm_juego_tb`** (con `CICLOS_PAUSA = 8`)
+- [x] **Paso 1: reescribir el testbench `fsm_juego_tb`** (con `CICLOS_PAUSA = 8`)
 
 Las salidas se juntan en un vector (REINICIAR, REAPARECER, EN_JUEGO, MODO_PUNTOS, LED_VIDAS):
 
@@ -138,7 +138,7 @@ Casos, en este orden:
   - `RESET_N = '0'` → `S_ESPERA` 1 ns después, sin flanco;
   - se suelta el reset y un pulso de `P_INI` → `S_JUEGO3`.
 
-- [ ] **Paso 2: escribir `src/fsm_juego.vhd`**
+- [x] **Paso 2: escribir `src/fsm_juego.vhd`**
 
 **Estructura:**
 - La entidad es la de ampliaciones 4.1.
@@ -166,12 +166,12 @@ Casos, en este orden:
 **Comentario de la cabecera:** se actualiza con el diagrama nuevo:
 `ESPERA → JUEGO ⇄ PAUSA → FIN → ESPERA`.
 
-- [ ] **Paso 3: ejecutarlo**
+- [x] **Paso 3: ejecutarlo**
 
 Ejecuta: `bash sim/run.sh fsm_juego`
 Resultado esperado: `FSM_JUEGO: todas las pruebas OK`.
 
-- [ ] **Paso 4: commit**
+- [x] **Paso 4: commit**
 
 ```bash
 git add src/fsm_juego.vhd sim/fsm_juego_tb.vhd
@@ -196,7 +196,7 @@ git push -u origin mejora-vidas
   - el genérico nuevo `CICLOS_PAUSA : positive := 100_000_000` en `TOP`;
   - las señales `reaparecer` y `reiniciar_pista`, que usan las tareas siguientes.
 
-- [ ] **Paso 1: cambiar `top_tb`** (y añadir `CICLOS_PAUSA => 200` a los genéricos)
+- [x] **Paso 1: cambiar `top_tb`** (y añadir `CICLOS_PAUSA => 200` a los genéricos)
 
 **Constantes:** `LED_3V = "111"`, `LED_2V = "011"`, `LED_1V = "001"` y `LED_0V = "000"`.
 Sustituyen a `LED_ESPERA`, `LED_JUEGO` y `LED_FIN`.
@@ -223,7 +223,7 @@ Casos, en este orden:
   - BTNC otra vez → `esperar_led("011", 100_000, ...)`. Si la segunda partida no empezara
     con 3 vidas, nunca se vería `"011"`.
 
-- [ ] **Paso 2: cambiar `src/top.vhd`**
+- [x] **Paso 2: cambiar `src/top.vhd`**
 
 - **Genérico** `CICLOS_PAUSA : positive := 100_000_000` (1 s), que se pasa a `FSM_JUEGO`.
 - **Componente `FSM_JUEGO`:** con la entidad de 4.1. Se conecta `LED_VIDAS => LED` y `REAPARECER => reaparecer`.
@@ -237,16 +237,23 @@ Casos, en este orden:
   - en el puerto `LED`, `vidas que quedan`;
   - en `top.xdc`, el comentario de LD0–LD2 pasa a `vidas que quedan`.
 
-- [ ] **Paso 3: comprobar que elabora** con el método del principio del plan.
+- [x] **Paso 3: comprobar que elabora** con el método del principio del plan.
   Resultado esperado: sin errores.
 
-- [ ] **Paso 4: commit**
+- [x] **Paso 4: commit**
 
 ```bash
 git add src/top.vhd sim/top_tb.vhd constraints/top.xdc
 git commit -m "Conecta las vidas en el top"
 git push
 ```
+
+> **Cambio después de la revisión (16-12-2026):**
+> - En `reaparecer` se mira también que la carretera esté recta: con `AN = "11111011"`
+>   (carril 5), `SEG = "0110110"`.
+> - El coche choca en el carril 2, para que se note que vuelve al 3.
+>
+> Sin esto, la prueba pasaba aunque `REAPARECER` no llegara a ningún sitio (`docs/problemas.md`, problema 3).
 
 - [ ] **Paso 5: probarlo de verdad.** Este paso espera a que la base funcione en la placa (la
   tarea 3 de `plan_erick.md`).
@@ -286,7 +293,7 @@ git checkout main && git pull && git merge mejora-vidas && git push
 - Produce: `TECLADO(generic TIMEOUT_CICLOS; CLK, RESET_N, PS2_CLK, PS2_DATA; K_IZQ, K_DER, K_INI)`,
   la entidad de ampliaciones 4.6. Cada `K_*` es un pulso de un ciclo.
 
-- [ ] **Paso 1: escribir el testbench `teclado_tb`** (con `TIMEOUT_CICLOS = 100`)
+- [x] **Paso 1: escribir el testbench `teclado_tb`** (con `TIMEOUT_CICLOS = 100`)
 
 **Generador de tramas** (en el testbench):
 - `procedure enviar_byte(constant b : std_logic_vector(7 downto 0); constant paridad_bien : boolean)`.
@@ -323,7 +330,7 @@ Casos, en este orden. Entre paréntesis va la cuenta acumulada (izq, der, ini) q
   - 4 bits de una trama y `2 * TIMEOUT_CICLOS` ciclos en reposo;
   - después, `5A` y `F0 5A` → (3, 1, 4).
 
-- [ ] **Paso 2: escribir `src/teclado.vhd`**
+- [x] **Paso 2: escribir `src/teclado.vhd`**
 
 **Entrada:**
 - Hay un `SYNCHRNZR` (componente) para `PS2_CLK` y otro para `PS2_DATA`.
@@ -353,12 +360,12 @@ Casos, en este orden. Entre paréntesis va la cuenta acumulada (izq, der, ini) q
 
 **Salidas:** `K_IZQ`, `K_DER` y `K_INI` salen de registros.
 
-- [ ] **Paso 3: ejecutarlo**
+- [x] **Paso 3: ejecutarlo**
 
 Ejecuta: `bash sim/run.sh teclado`
 Resultado esperado: `TECLADO: todas las pruebas OK`.
 
-- [ ] **Paso 4: commit**
+- [x] **Paso 4: commit**
 
 ```bash
 git add src/teclado.vhd sim/teclado_tb.vhd sim/run.sh
@@ -384,7 +391,7 @@ git push -u origin mejora-teclado
   - los puertos `PS2_CLK` y `PS2_DATA : in std_logic` en `TOP`;
   - las señales `p_izq_total`, `p_der_total` y `p_ini_total` (la tarea 8 les añade el acelerómetro).
 
-- [ ] **Paso 1: cambiar `top_tb`**
+- [x] **Paso 1: cambiar `top_tb`**
 
 **Señales:** `ps2_clk` y `ps2_data`, inicializadas a `'1'` (las líneas en reposo).
 
@@ -399,7 +406,7 @@ Casos:
 - `reiniciar`: la segunda pulsación de BTNC se cambia por Enter (`5A` y `F0 5A`). Después,
   `esperar_led("011", 100_000, ...)` como antes.
 
-- [ ] **Paso 2: cambiar `src/top.vhd`**
+- [x] **Paso 2: cambiar `src/top.vhd`**
 
 - **Puertos:** `PS2_CLK` y `PS2_DATA`.
 - **Componente `TECLADO`:** con `generic (TIMEOUT_CICLOS : positive := 200_000)` en la
@@ -410,7 +417,7 @@ Casos:
   - `p_ini_total <= p_ini or k_ini;`
 - **Conexiones:** `COCHE` recibe `p_izq_total` y `p_der_total`, y `FSM_JUEGO` recibe `p_ini_total`.
 
-- [ ] **Paso 3: pines en `top.xdc`**
+- [x] **Paso 3: pines en `top.xdc`**
 
 ```
 ## Teclado USB (el PIC de la placa lo convierte a PS/2)
@@ -421,17 +428,25 @@ set_property -dict { PACKAGE_PIN B2  IOSTANDARD LVCMOS33 PULLUP true } [get_port
 El `PULLUP` no molesta con el teclado puesto. Sin teclado, evita que las líneas se queden al aire
 y den pulsos falsos.
 
-- [ ] **Paso 4: comprobar que elabora** con el método del principio del plan. Añade
+- [x] **Paso 4: comprobar que elabora** con el método del principio del plan. Añade
   `../../src/teclado.vhd` después de `entradas.vhd`.
   Resultado esperado: sin errores.
 
-- [ ] **Paso 5: commit**
+- [x] **Paso 5: commit**
 
 ```bash
 git add src/top.vhd sim/top_tb.vhd constraints/top.xdc sim/run.sh
 git commit -m "Conecta el teclado en el top"
 git push
 ```
+
+> **Cambios después de la revisión (16-12-2026):**
+> - **Filtro en `TECLADO`:** `PS2_CLK` pasa por un filtro de 20 ciclos (`docs/problemas.md`,
+>   problema 4). `teclado_tb` tiene el caso nuevo `pico`.
+> - **Bits más largos en los testbenches:** `MEDIO_BIT` pasa a 40 en los dos testbenches, y
+>   `TIMEOUT` a 200 en `teclado_tb`.
+> - **`top_tb`:** después de `mover_teclado` hay un BTNL, para que el choque sea en el carril 2.
+>   La flecha se suelta después de la pausa.
 
 - [ ] **Paso 6: probarlo de verdad.** Este paso espera a que `mejora-vidas` esté en `main`.
   1. Ejecuta `git checkout mejora-teclado && git merge main` y después `bash sim/run.sh top`.
