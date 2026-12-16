@@ -150,24 +150,24 @@ entity MARCADOR is
     SUMAR     : in  std_logic;
     TERMINAR  : in  std_logic;                      -- nivel: '1' en FIN (va a MODO_PUNTOS)
     PUNTOS    : out std_logic_vector(15 downto 0);
-    RECORD    : out std_logic_vector(15 downto 0);  -- mejor puntuacion, en BCD (va a PANTALLA)
+    MEJOR     : out std_logic_vector(15 downto 0);  -- mejor puntuacion, en BCD (va a PANTALLA)
     BATIDO    : out std_logic                       -- '1' si la partida que termino supera el record
   );
 end MARCADOR;
 ```
 
-- Hay un registro `record` de 16 bits en BCD, con valor inicial `x"0000"`. **Excepción a la
+- Hay un registro `mejor` de 16 bits en BCD, con valor inicial `x"0000"`. **Excepción a la
   sección 2:** ni `RESET_N` ni `REINICIAR` lo borran, para que CPU_RESET no pierda el récord.
 - En el primer ciclo con `TERMINAR = '1'` (hay que detectar el flanco de subida):
-  - si `PUNTOS > record`, `BATIDO <= '1'` y `record <= PUNTOS`;
+  - si `PUNTOS > mejor`, `BATIDO <= '1'` y `mejor <= PUNTOS`;
   - si no, `BATIDO <= '0'`.
 - Comparar los 16 bits como `unsigned` vale con BCD, porque las cifras están ordenadas. Un empate
   no bate el récord.
 - `BATIDO` se mantiene hasta `REINICIAR` o `RESET_N`, que lo ponen a 0.
-- `RECORD` es el registro `record`. Cuando una partida lo bate, en FIN vale lo mismo que `PUNTOS`
-  y el RGB se enciende en verde.
-- **PANTALLA (Iker)** recibe un puerto nuevo `RECORD : in std_logic_vector(15 downto 0)`. En modo
-  puntos, los dígitos 4 a 7 muestran `RECORD` a través de un `DECODER`, igual que `PUNTOS` en los
+- `MEJOR` es el registro `mejor`. No se puede llamar `RECORD`, porque es una palabra reservada de
+  VHDL. Cuando una partida lo bate, en FIN vale lo mismo que `PUNTOS` y el RGB se enciende en verde.
+- **PANTALLA (Iker)** recibe un puerto nuevo `MEJOR : in std_logic_vector(15 downto 0)`. En modo
+  puntos, los dígitos 4 a 7 muestran `MEJOR` a través de un `DECODER`, igual que `PUNTOS` en los
   dígitos 0 a 3: el dígito 4 lleva las unidades y el 7 los millares. El punto decimal sigue apagado.
 
 ### 4.4 LED_RGB (Iker) · nuevo, `src/led_rgb.vhd`
@@ -294,7 +294,7 @@ end ACELEROMETRO;
   `sw_sync(3 downto 2)`, con la tabla de la sección 3.
 - **Conexiones nuevas:**
   - `MODO_PUNTOS` va a `MARCADOR.TERMINAR` y a `LED_RGB.MOSTRAR`;
-  - `BATIDO` va a `LED_RGB`, y `RECORD` a `PANTALLA`;
+  - `BATIDO` va a `LED_RGB`, y `MEJOR` a `PANTALLA`;
   - `SW15` sincronizado va a `ACELEROMETRO.EN`;
   - `LED_VIDAS` va a `LED`.
 
@@ -320,10 +320,10 @@ Cada módulo nuevo o cambiado tiene su testbench, como en la base. Estos son los
 |---|---|
 | FSM_JUEGO | 3 choques seguidos: `111` → PAUSA `011` → JUEGO → PAUSA `001` → JUEGO → FIN `000`. La pausa dura `CICLOS_PAUSA` ciclos. `P_INI` en PAUSA se ignora. `REAPARECER` solo en PAUSA. Reset en PAUSA |
 | TEMPORIZADOR | El periodo baja cada `PASOS_ACELERAR` pasos y se queda en el mínimo. `EN = '0'` no lo cambia. `REINICIAR` vuelve al de `VELOCIDAD` |
-| MARCADOR | El primer FIN bate el récord (0000). Un FIN con menos puntos no lo bate. Un empate no lo bate. `RESET_N` no borra el récord. `RECORD` sale bien |
+| MARCADOR | El primer FIN bate el récord (0000). Un FIN con menos puntos no lo bate. Un empate no lo bate. `RESET_N` no borra el récord. `MEJOR` sale bien |
 | LED_RGB | Apagado sin `MOSTRAR`. Verde o rojo según `BATIDO`. El ciclo de trabajo es `BRILLO`/256 |
 | CARRETERA, COCHE | Lo de la base con `ANCHO` = 2, 3 y 4: límites de giro y choque en los bordes |
-| PANTALLA | Bordes en el sitio correcto con `ANCHO` = 2 y 4. En modo puntos, `RECORD` en los dígitos 4 a 7 |
+| PANTALLA | Bordes en el sitio correcto con `ANCHO` = 2 y 4. En modo puntos, `MEJOR` en los dígitos 4 a 7 |
 | TECLADO | Tramas generadas en el testbench: ← y → con `E0`, Enter y espacio, una tecla mantenida (repetida) da un solo pulso, paridad mal descartada y una trama cortada por el timeout |
 | ACELEROMETRO | Un modelo del ADXL362 en el testbench: la escritura de `POWER_CTL` llega bien, y con un valor de eje por encima o por debajo del umbral salen pulsos, que se repiten. Con `EN = '0'` no sale nada |
 | TOP | `top_tb` se actualiza en cada mejora que cambia lo que se ve. Con las vidas: `LED = "111"` en ESPERA, el primer choque lleva a PAUSA y el tercero a FIN (`"000"`). Con el récord: el RGB en FIN |
@@ -340,7 +340,7 @@ Se empieza cuando la base funcione en la placa.
 
 1. **Vidas, pausa y reaparición** (Erick). Solo toca la FSM y el `TOP`.
 2. **Velocidad creciente** (Iker). Al TEMPORIZADOR se le añade el puerto `REINICIAR`.
-3. **Récord y LED RGB** (Iker). MARCADOR, PANTALLA (`RECORD`) y LED_RGB.
+3. **Récord y LED RGB** (Iker). MARCADOR, PANTALLA (`MEJOR`) y LED_RGB.
 4. **Teclado** (Erick).
 5. **Dificultad** (Paula e Iker). `ANCHO` pasa a puerto en CARRETERA, COCHE y PANTALLA, todo en el mismo paso.
 6. **Acelerómetro** (Paula). Es lo más difícil, así que conviene empezar a programarlo pronto en
