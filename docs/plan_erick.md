@@ -240,7 +240,7 @@ git pull --rebase && git push
   apartados (bloques reutilizados, ENTRADAS, FSM_JUEGO con su diagrama de estados, TOP y la
   prueba en la placa) y los apartados que te pasen Iker y Paula.
 
-### Después: ampliación (cuando la base funcione en la placa)
+### Después: mejoras
 
-**Vidas o tipos de coche:** varias vidas en los LEDs antes del FIN, o coches que se comportan
-distinto. La concretamos entre los tres, junto con las ampliaciones de Iker y Paula.
+Están en `docs/ampliaciones.md`, y mi parte (vidas, teclado e integración de las seis) en
+`docs/plan_erick_mejoras.md`.
