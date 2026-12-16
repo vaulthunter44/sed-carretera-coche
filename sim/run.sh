@@ -20,6 +20,7 @@ fi
 case "$m" in
   entradas) deps="synchrnzr debouncer edgedtctr" ;;
   pantalla) deps="decoder" ;;
+  teclado)  deps="synchrnzr" ;;
   top)      deps="synchrnzr debouncer edgedtctr decoder entradas temporizador marcador pantalla lfsr carretera coche fsm_juego" ;;
   *)        deps="" ;;
 esac
