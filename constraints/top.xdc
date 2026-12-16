@@ -17,6 +17,11 @@ set_property -dict { PACKAGE_PIN M17 IOSTANDARD LVCMOS33 } [get_ports { BTNR }];
 set_property -dict { PACKAGE_PIN J15 IOSTANDARD LVCMOS33 } [get_ports { SW[0] }];      # SW0
 set_property -dict { PACKAGE_PIN L16 IOSTANDARD LVCMOS33 } [get_ports { SW[1] }];      # SW1
 
+## Teclado USB (el PIC de la placa lo convierte a PS/2). El PULLUP evita que
+## las lineas se queden al aire sin teclado y den pulsos falsos
+set_property -dict { PACKAGE_PIN F4  IOSTANDARD LVCMOS33 PULLUP true } [get_ports { PS2_CLK }];  # PS2_CLK
+set_property -dict { PACKAGE_PIN B2  IOSTANDARD LVCMOS33 PULLUP true } [get_ports { PS2_DATA }]; # PS2_DATA
+
 ## LEDs LD0-LD2: vidas que quedan
 set_property -dict { PACKAGE_PIN H17 IOSTANDARD LVCMOS33 } [get_ports { LED[0] }];     # LED0
 set_property -dict { PACKAGE_PIN K15 IOSTANDARD LVCMOS33 } [get_ports { LED[1] }];     # LED1

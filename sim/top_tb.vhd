@@ -6,7 +6,8 @@ use IEEE.STD_LOGIC_1164.ALL;
 -- CICLOS_REFR = 3 (cada digito se enciende 3 ciclos) y CICLOS_PAUSA = 200.
 -- Con SW = "11" el paso es de 250 "ms", es decir, 500 ciclos. Una vuelta de
 -- los 8 digitos son 24 ciclos, asi que en la pausa da tiempo a ver la
--- reaparicion en los displays.
+-- reaparicion en los displays. El teclado se prueba con tramas PS/2 hechas
+-- en el testbench, con un reloj PS/2 mas rapido que el real.
 entity top_tb is
 end top_tb;
 
@@ -25,6 +26,8 @@ architecture BEHAVIORAL of top_tb is
       BTNR       : in  std_logic;
       BTNC       : in  std_logic;
       SW         : in  std_logic_vector(1 downto 0);
+      PS2_CLK    : in  std_logic;
+      PS2_DATA   : in  std_logic;
       LED        : out std_logic_vector(2 downto 0);
       AN         : out std_logic_vector(7 downto 0);
       SEG        : out std_logic_vector(6 downto 0);
@@ -46,12 +49,21 @@ architecture BEHAVIORAL of top_tb is
   constant AN_CARRIL_2 : std_logic_vector(7 downto 0) := "11011111";  -- digito 5
   constant AN_UNIDADES : std_logic_vector(7 downto 0) := "11111110";  -- digito 0
 
+  -- Teclado: ciclos de cada mitad de un bit PS/2 y codigos que se usan
+  constant MEDIO_BIT : positive := 10;
+  constant E0        : std_logic_vector(7 downto 0) := x"E0";
+  constant F0        : std_logic_vector(7 downto 0) := x"F0";
+  constant DER       : std_logic_vector(7 downto 0) := x"74";  -- flecha derecha (con E0)
+  constant ENTER     : std_logic_vector(7 downto 0) := x"5A";
+
   signal clk        : std_logic := '0';
   signal cpu_resetn : std_logic := '0';
   signal btnl       : std_logic := '0';
   signal btnr       : std_logic := '0';
   signal btnc       : std_logic := '0';
   signal sw         : std_logic_vector(1 downto 0) := "00";
+  signal ps2_clk    : std_logic := '1';  -- lineas del teclado en reposo
+  signal ps2_data   : std_logic := '1';
   signal led        : std_logic_vector(2 downto 0);
   signal an         : std_logic_vector(7 downto 0);
   signal seg        : std_logic_vector(6 downto 0);
@@ -72,6 +84,8 @@ begin
       BTNR       => btnr,
       BTNC       => btnc,
       SW         => sw,
+      PS2_CLK    => ps2_clk,
+      PS2_DATA   => ps2_data,
       LED        => led,
       AN         => an,
       SEG        => seg,
@@ -97,6 +111,27 @@ begin
       esperar_ciclos(30);
       btn <= '0';
       esperar_ciclos(20);
+    end procedure;
+
+    -- Una trama PS/2 entera de "b": inicio, datos del bit 0 al 7, paridad
+    -- impar y parada. Cada bit se lee al bajar PS2_CLK.
+    procedure enviar_byte (constant b : in std_logic_vector(7 downto 0)) is
+      variable trama : std_logic_vector(10 downto 0);
+      variable p     : std_logic := '1';
+    begin
+      for i in b'range loop
+        p := p xor b(i);
+      end loop;
+      trama := '1' & p & b & '0';
+      for i in 0 to 10 loop
+        ps2_data <= trama(i);
+        esperar_ciclos(MEDIO_BIT);
+        ps2_clk <= '0';
+        esperar_ciclos(MEDIO_BIT);
+        ps2_clk <= '1';
+      end loop;
+      ps2_data <= '1';
+      esperar_ciclos(30);
     end procedure;
 
     -- Espera a que se encienda el digito con esos anodos (una vuelta de
@@ -150,6 +185,18 @@ begin
       report "mover: el coche no se ve en el carril 2 (digito 5) despues de BTNC y BTNL."
       severity failure;
 
+    -- mover_teclado: la flecha derecha (E0 74) devuelve el coche al carril 3.
+    -- Solo se manda la pulsacion para que pasen pocos pasos de la carretera.
+    enviar_byte(E0); enviar_byte(DER);
+    assert led = LED_3V
+      report "mover_teclado: el coche ha chocado antes de mirar la flecha."
+      severity failure;
+    esperar_digito(AN_CARRIL_3, "mover_teclado: no se enciende el digito 4.");
+    assert dp = '0'
+      report "mover_teclado: la flecha derecha no lleva el coche al carril 3."
+      severity failure;
+    enviar_byte(E0); enviar_byte(F0); enviar_byte(DER);
+
     -- primer_choque: sin tocar nada, la carretera acaba girando y el coche
     -- choca antes de 200 pasos (100 000 ciclos). Se pierde una vida.
     esperar_led(LED_2V, 100_000, "primer_choque: no se pierde la primera vida.");
@@ -172,14 +219,15 @@ begin
       report "sin_vidas: en FIN el digito de las unidades esta apagado."
       severity failure;
 
-    -- reiniciar: BTNC -> ESPERA con las 3 vidas, y otra vez BTNC -> partida
+    -- reiniciar: BTNC -> ESPERA con las 3 vidas, y Enter (5A) -> partida
     -- nueva. Si no empezara con 3 vidas, nunca se veria "011".
     pulsar(btnc);
     assert led = LED_3V
       report "reiniciar: BTNC en FIN no vuelve a ESPERA con las 3 vidas."
       severity failure;
-    pulsar(btnc);
-    esperar_led(LED_2V, 100_000, "reiniciar: la partida nueva no empieza con 3 vidas.");
+    enviar_byte(ENTER);
+    enviar_byte(F0); enviar_byte(ENTER);
+    esperar_led(LED_2V, 100_000, "reiniciar: Enter no empieza una partida nueva con 3 vidas.");
 
     report "TOP: todas las pruebas OK" severity note;
     fin <= true;

@@ -4,6 +4,7 @@ use IEEE.STD_LOGIC_1164.ALL;
 -- TOP del juego Carretera Coche. Es estructural: solo conecta los bloques
 -- segun la tabla de la seccion 3 de docs/diseno.md.
 --   ENTRADAS     -> pulsos de BTNL, BTNR y BTNC
+--   TECLADO      -> pulsos de las flechas, Enter y espacio (teclado USB)
 --   FSM_JUEGO    -> estado, vidas y pausa (ESPERA, JUEGO, PAUSA, FIN)
 --   TEMPORIZADOR -> TICK_PASO (baja la carretera) y TICK_REFR (displays)
 --   LFSR         -> giros al azar de la carretera
@@ -25,6 +26,8 @@ entity TOP is
     BTNR       : in  std_logic;
     BTNC       : in  std_logic;
     SW         : in  std_logic_vector(1 downto 0);   -- velocidad
+    PS2_CLK    : in  std_logic;                      -- teclado USB (convertido a PS/2)
+    PS2_DATA   : in  std_logic;
     LED        : out std_logic_vector(2 downto 0);   -- vidas que quedan
     AN         : out std_logic_vector(7 downto 0);
     SEG        : out std_logic_vector(6 downto 0);
@@ -54,6 +57,19 @@ architecture structural of TOP is
       P_IZQ   : out std_logic;
       P_DER   : out std_logic;
       P_INI   : out std_logic
+    );
+  end component;
+
+  component TECLADO
+    generic ( TIMEOUT_CICLOS : positive := 200_000 );
+    port (
+      CLK      : in  std_logic;
+      RESET_N  : in  std_logic;
+      PS2_CLK  : in  std_logic;
+      PS2_DATA : in  std_logic;
+      K_IZQ    : out std_logic;
+      K_DER    : out std_logic;
+      K_INI    : out std_logic
     );
   end component;
 
@@ -152,8 +168,10 @@ architecture structural of TOP is
     );
   end component;
 
-  -- Pulsos de los botones
-  signal p_izq, p_der, p_ini : std_logic;
+  -- Pulsos de los botones y del teclado, y los dos juntos
+  signal p_izq, p_der, p_ini                   : std_logic;
+  signal k_izq, k_der, k_ini                   : std_logic;
+  signal p_izq_total, p_der_total, p_ini_total : std_logic;
   -- Interruptores sincronizados
   signal sw_sync : std_logic_vector(1 downto 0);
   -- Salidas de la FSM
@@ -182,6 +200,21 @@ begin
       P_INI   => p_ini
     );
 
+  Inst_teclado: TECLADO port map (
+    CLK      => CLK,
+    RESET_N  => CPU_RESETN,
+    PS2_CLK  => PS2_CLK,
+    PS2_DATA => PS2_DATA,
+    K_IZQ    => k_izq,
+    K_DER    => k_der,
+    K_INI    => k_ini
+  );
+
+  -- Los botones y el teclado funcionan a la vez
+  p_izq_total <= p_izq or k_izq;
+  p_der_total <= p_der or k_der;
+  p_ini_total <= p_ini or k_ini;
+
   -- Los interruptores tambien son asincronos: un sincronizador para cada uno
   sincr_sw: for i in 0 to 1 generate
     Inst_synchrnzr: SYNCHRNZR port map (
@@ -196,7 +229,7 @@ begin
     port map (
       CLK         => CLK,
       RESET_N     => CPU_RESETN,
-      P_INI       => p_ini,
+      P_INI       => p_ini_total,
       CHOQUE      => choque,
       REINICIAR   => reiniciar,
       REAPARECER  => reaparecer,
@@ -251,8 +284,8 @@ begin
       RESET_N   => CPU_RESETN,
       REINICIAR => reiniciar_pista,
       EN        => en_juego,
-      P_IZQ     => p_izq,
-      P_DER     => p_der,
+      P_IZQ     => p_izq_total,
+      P_DER     => p_der_total,
       IZQ_CERCA => izq_cerca,
       CARRIL    => carril,
       CHOQUE    => choque
