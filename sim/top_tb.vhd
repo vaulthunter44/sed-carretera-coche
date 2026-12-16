@@ -54,7 +54,7 @@ architecture BEHAVIORAL of top_tb is
   constant SEG_BORDE_3_FILAS : std_logic_vector(6 downto 0) := "0110110";
 
   -- Teclado: ciclos de cada mitad de un bit PS/2 y codigos que se usan
-  constant MEDIO_BIT : positive := 10;
+  constant MEDIO_BIT : positive := 40;  -- mas que el filtro de 20 de TECLADO
   constant E0        : std_logic_vector(7 downto 0) := x"E0";
   constant F0        : std_logic_vector(7 downto 0) := x"F0";
   constant DER       : std_logic_vector(7 downto 0) := x"74";  -- flecha derecha (con E0)
@@ -199,13 +199,13 @@ begin
     assert dp = '0'
       report "mover_teclado: la flecha derecha no lleva el coche al carril 3."
       severity failure;
-    enviar_byte(E0); enviar_byte(F0); enviar_byte(DER);
     -- BTNL otra vez: el coche choca en el carril 2, y asi en la pausa se
-    -- nota que vuelve al 3
-    pulsar(btnl);
+    -- nota que vuelve al 3. La flecha se suelta despues de la pausa: si se
+    -- mandaran aqui sus tramas, la pausa podria pasar entera mientras tanto.
     assert led = LED_3V
       report "mover_teclado: el coche ha chocado antes de volver al carril 2."
       severity failure;
+    pulsar(btnl);
 
     -- primer_choque: sin tocar nada, la carretera acaba girando y el coche
     -- choca antes de 200 pasos (100 000 ciclos). Se pierde una vida.
@@ -230,6 +230,9 @@ begin
     assert seg = SEG_BORDE_3_FILAS
       report "reaparecer: durante la pausa la carretera no esta recta."
       severity failure;
+
+    -- Se suelta la flecha derecha (E0 F0 74)
+    enviar_byte(E0); enviar_byte(F0); enviar_byte(DER);
 
     -- sin_vidas: dos choques mas y se acaba la partida. Despues se ven los puntos.
     esperar_led(LED_1V, 100_000, "sin_vidas: no se pierde la segunda vida.");

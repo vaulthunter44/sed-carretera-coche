@@ -9,6 +9,8 @@ use IEEE.STD_LOGIC_1164.ALL;
 -- espacio 29. Al soltar llega F0 delante del codigo (E0 F0 6B en las flechas).
 -- Da un pulso de un ciclo por pulsacion, como los botones: si la tecla se
 -- mantiene, el teclado repite el codigo, pero no sale otro pulso hasta soltarla.
+-- PS2_CLK pasa por un filtro: un pico mas corto que CICLOS_FILTRO no cuenta
+-- como flanco, porque un bit de mas desalinearia todas las tramas siguientes.
 entity TECLADO is
   generic ( TIMEOUT_CICLOS : positive := 200_000 );  -- 2 ms sin bits: se descarta la trama
   port (
@@ -31,10 +33,18 @@ architecture behavioral of TECLADO is
     );
   end component;
 
-  -- Lineas PS/2 sincronizadas, y PS2_CLK del ciclo anterior para ver el flanco.
-  -- clk_ant empieza a '0' para que el arranque no parezca un flanco de bajada.
+  -- Ciclos que tiene que durar un nivel de PS2_CLK para aceptarlo (200 ns,
+  -- como el ejemplo de teclado de Digilent). Un bit PS/2 dura 60-100 us.
+  constant CICLOS_FILTRO : positive := 20;
+
+  -- Lineas PS/2 sincronizadas
   signal clk_sync, data_sync : std_logic;
-  signal clk_ant             : std_logic := '0';
+
+  -- Filtro de PS2_CLK. clk_filt empieza a '1' (reposo) para que el arranque
+  -- no parezca un flanco de bajada.
+  signal clk_filt      : std_logic := '1';
+  signal cuenta_filtro : natural range 0 to CICLOS_FILTRO - 1 := 0;
+  signal bajada        : std_logic := '0';  -- pulso: flanco de bajada de clk_filt
 
   -- Receptor de tramas
   signal trama      : std_logic_vector(10 downto 0) := (others => '0');
@@ -73,6 +83,31 @@ begin
     SYNC_OUT => data_sync
   );
 
+  -- Filtro: clk_filt solo cambia cuando clk_sync lleva CICLOS_FILTRO ciclos
+  -- seguidos con el otro valor. Al cambiar de '1' a '0' sale el pulso bajada.
+  -- PS2_DATA no hace falta filtrarlo: no cambia mientras PS2_CLK esta a '0'.
+  filtro: process (RESET_N, CLK)
+  begin
+    if RESET_N = '0' then
+      clk_filt      <= '1';
+      cuenta_filtro <= 0;
+      bajada        <= '0';
+    elsif rising_edge(CLK) then
+      bajada <= '0';
+      if clk_sync = clk_filt then
+        cuenta_filtro <= 0;
+      elsif cuenta_filtro = CICLOS_FILTRO - 1 then
+        cuenta_filtro <= 0;
+        clk_filt      <= clk_sync;
+        if clk_sync = '0' then
+          bajada <= '1';
+        end if;
+      else
+        cuenta_filtro <= cuenta_filtro + 1;
+      end if;
+    end if;
+  end process;
+
   -- Receptor: en cada flanco de bajada de PS2_CLK entra un bit por arriba del
   -- registro, asi que al llegar el bit 11 el de inicio queda en trama(0) y el
   -- de parada en trama(10). Si una trama se queda a medias durante
@@ -81,16 +116,14 @@ begin
     variable t : std_logic_vector(10 downto 0);
   begin
     if RESET_N = '0' then
-      clk_ant    <= '0';
       trama      <= (others => '0');
       n_bits     <= 0;
       espera     <= 0;
       byte_listo <= '0';
       byte_rx    <= (others => '0');
     elsif rising_edge(CLK) then
-      clk_ant    <= clk_sync;
       byte_listo <= '0';
-      if clk_ant = '1' and clk_sync = '0' then       -- flanco de bajada de PS2_CLK
+      if bajada = '1' then                           -- flanco de bajada de PS2_CLK
         espera <= 0;
         t      := data_sync & trama(10 downto 1);
         trama  <= t;

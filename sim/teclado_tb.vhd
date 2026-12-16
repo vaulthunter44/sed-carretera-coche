@@ -23,8 +23,9 @@ architecture BEHAVIORAL of teclado_tb is
   end component;
 
   constant CLK_PERIOD : time     := 10 ns;
-  constant TIMEOUT    : positive := 100;  -- ciclos sin bit para descartar una trama
-  constant MEDIO_BIT  : positive := 10;   -- ciclos con PS2_CLK a 1 y luego a 0
+  constant TIMEOUT    : positive := 200;  -- ciclos sin bit para descartar una trama
+  constant MEDIO_BIT  : positive := 40;   -- ciclos con PS2_CLK a 1 y luego a 0
+                                          -- (mas que el filtro de 20 de TECLADO)
 
   -- Codigos del set 2 que se usan
   constant E0      : std_logic_vector(7 downto 0) := x"E0";  -- tecla extendida
@@ -148,6 +149,15 @@ begin
       esperar_ciclos(30);
     end procedure;
 
+    -- Un pico de n ciclos a '0' en PS2_CLK, como el que podria dar el ruido
+    procedure pico_reloj (constant n : in positive) is
+    begin
+      ps2_clk <= '0';
+      esperar_ciclos(n);
+      ps2_clk <= '1';
+      esperar_ciclos(5);
+    end procedure;
+
     -- Una trama entera
     procedure enviar_byte (constant b            : in std_logic_vector(7 downto 0);
                            constant paridad_bien : in boolean := true) is
@@ -224,6 +234,12 @@ begin
     enviar_byte(ENTER);
     enviar_byte(F0); enviar_byte(ENTER);
     comprobar(3, 1, 4, "timeout: despues de una trama cortada no se lee la siguiente.");
+
+    -- pico: un pico de 2 ciclos en PS2_CLK entre E0 y 74 no cuenta como bit,
+    -- asi que la flecha derecha se lee bien
+    enviar_byte(E0); pico_reloj(2); enviar_byte(DER);
+    enviar_byte(E0); enviar_byte(F0); enviar_byte(DER);
+    comprobar(3, 2, 4, "pico: un pico en PS2_CLK desalinea las tramas.");
 
     report "TECLADO: todas las pruebas OK" severity note;
     fin <= true;
