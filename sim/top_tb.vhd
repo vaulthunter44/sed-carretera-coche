@@ -44,7 +44,11 @@ architecture BEHAVIORAL of top_tb is
   -- El digito d muestra el carril 7 - d.
   constant AN_CARRIL_3 : std_logic_vector(7 downto 0) := "11101111";  -- digito 4
   constant AN_CARRIL_2 : std_logic_vector(7 downto 0) := "11011111";  -- digito 5
+  constant AN_CARRIL_5 : std_logic_vector(7 downto 0) := "11111011";  -- digito 2
   constant AN_UNIDADES : std_logic_vector(7 downto 0) := "11111110";  -- digito 0
+
+  -- Borde en las tres filas (a, g y d encendidos, activos a nivel bajo)
+  constant SEG_BORDE_3_FILAS : std_logic_vector(6 downto 0) := "0110110";
 
   signal clk        : std_logic := '0';
   signal cpu_resetn : std_logic := '0';
@@ -154,7 +158,10 @@ begin
     -- choca antes de 200 pasos (100 000 ciclos). Se pierde una vida.
     esperar_led(LED_2V, 100_000, "primer_choque: no se pierde la primera vida.");
 
-    -- reaparecer: durante la pausa el coche vuelve al centro (carril 3)
+    -- reaparecer: durante la pausa el coche vuelve al centro (carril 3) y la
+    -- carretera se pone recta (IZQ = 2 en las tres filas: borde derecho en el
+    -- carril 5). El coche choco en el carril 2, asi que si se ve en el 3 es
+    -- porque ha reaparecido.
     esperar_ciclos(30);
     esperar_digito(AN_CARRIL_3, "reaparecer: no se enciende el digito 4.");
     assert led = LED_2V
@@ -162,6 +169,13 @@ begin
       severity failure;
     assert dp = '0'
       report "reaparecer: durante la pausa el coche no vuelve al carril 3."
+      severity failure;
+    esperar_digito(AN_CARRIL_5, "reaparecer: no se enciende el digito 2.");
+    assert led = LED_2V
+      report "reaparecer: la pausa ha terminado antes de mirar la carretera."
+      severity failure;
+    assert seg = SEG_BORDE_3_FILAS
+      report "reaparecer: durante la pausa la carretera no esta recta."
       severity failure;
 
     -- sin_vidas: dos choques mas y se acaba la partida. Despues se ven los puntos.
