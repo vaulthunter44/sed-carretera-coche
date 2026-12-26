@@ -103,7 +103,7 @@ git pull --rebase && git push
 - Consume: `ALEATORIO(1 downto 0)` del LFSR (en el testbench lo mueves tú) y `TICK_PASO` y `REINICIAR` (en el testbench, pulsos y niveles a mano).
 - Produce: `IZQ_LEJOS`, `IZQ_MEDIO` e `IZQ_CERCA` (3 bits cada una), que usan `PANTALLA` (Iker) y `COCHE`.
 
-- [ ] **Paso 1: escribir el testbench `carretera_tb`** (con `ANCHO = 3`)
+- [x] **Paso 1: escribir el testbench `carretera_tb`** (con `ANCHO = 3`)
 
 Las filas se escriben como (lejos, medio, cerca). Casos, en este orden:
 - `reset`: con `RESET_N = '0'` → (2, 2, 2).
@@ -119,18 +119,18 @@ Las filas se escriben como (lejos, medio, cerca). Casos, en este orden:
 Ejecuta: `bash sim/run.sh carretera`
 Resultado esperado: error, porque todavía no existe `src/carretera.vhd`.
 
-- [ ] **Paso 3: escribir `src/carretera.vhd`**
+- [x] **Paso 3: escribir `src/carretera.vhd`**
 
 Usa la entidad de `docs/diseno.md`, sección 4.6. Las tres filas se guardan como
 `unsigned(2 downto 0)` o `natural range 0 to 7`, con las constantes `IZQ_MIN = 1`,
 `IZQ_MAX = 7 - ANCHO` e `IZQ_INICIO = 2`.
 
-- [ ] **Paso 4: ejecutarlo y ver que pasa**
+- [x] **Paso 4: ejecutarlo y ver que pasa**
 
 Ejecuta: `bash sim/run.sh carretera`
 Resultado esperado: `CARRETERA: todas las pruebas OK`.
 
-- [ ] **Paso 5: commit**
+- [x] **Paso 5: commit**
 
 ```bash
 git add src/carretera.vhd sim/carretera_tb.vhd
