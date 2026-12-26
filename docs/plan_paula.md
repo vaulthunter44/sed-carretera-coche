@@ -55,7 +55,7 @@ Después lee `docs/normas.md` y empieza por la tarea 1.
 - Consume: nada.
 - Produce: `LFSR(CLK, RESET_N; ALEATORIO : out std_logic_vector(1 downto 0))`, que usa `CARRETERA` en el TOP.
 
-- [ ] **Paso 1: escribir el testbench `lfsr_tb`**
+- [x] **Paso 1: escribir el testbench `lfsr_tb`**
 
 Casos, en este orden:
 - `arranque`: con `RESET_N = '1'` **desde el principio** (sin reset), a 1 ns `ALEATORIO = "01"`
@@ -72,18 +72,18 @@ Casos, en este orden:
 Ejecuta: `bash sim/run.sh lfsr`
 Resultado esperado: error, porque todavía no existe `src/lfsr.vhd`.
 
-- [ ] **Paso 3: escribir `src/lfsr.vhd`**
+- [x] **Paso 3: escribir `src/lfsr.vhd`**
 
 Usa la entidad de `docs/diseno.md`, sección 4.5: registro `r` de 16 bits, semilla `x"ACE1"`
 en el reset, `r <= r(14 downto 0) & (r(15) xor r(13) xor r(12) xor r(10))` en cada flanco
 y `ALEATORIO <= r(1 downto 0)`.
 
-- [ ] **Paso 4: ejecutarlo y ver que pasa**
+- [x] **Paso 4: ejecutarlo y ver que pasa**
 
 Ejecuta: `bash sim/run.sh lfsr`
 Resultado esperado: `LFSR: todas las pruebas OK` y ningún `assert` fallado.
 
-- [ ] **Paso 5: commit**
+- [x] **Paso 5: commit**
 
 ```bash
 git add src/lfsr.vhd sim/lfsr_tb.vhd
