@@ -150,7 +150,7 @@ git pull --rebase && git push
 - Consume: `P_IZQ` y `P_DER` (pulsos de `ENTRADAS`, de Erick), `EN` y `REINICIAR` (de `FSM_JUEGO`) e `IZQ_CERCA` (de `CARRETERA`). En el testbench los mueves tú.
 - Produce: `CARRIL(2 downto 0)` para `PANTALLA` y `CHOQUE` para `FSM_JUEGO`.
 
-- [ ] **Paso 1: escribir el testbench `coche_tb`** (con `ANCHO = 3`)
+- [x] **Paso 1: escribir el testbench `coche_tb`** (con `ANCHO = 3`)
 
 Casos, en este orden (empieza con `IZQ_CERCA = 2`, es decir, asfalto en 2..4):
 - `reset`: con `RESET_N = '0'` → `CARRIL = 3`.
@@ -170,18 +170,18 @@ Casos, en este orden (empieza con `IZQ_CERCA = 2`, es decir, asfalto en 2..4):
 Ejecuta: `bash sim/run.sh coche`
 Resultado esperado: error, porque todavía no existe `src/coche.vhd`.
 
-- [ ] **Paso 3: escribir `src/coche.vhd`**
+- [x] **Paso 3: escribir `src/coche.vhd`**
 
 Usa la entidad de `docs/diseno.md`, sección 4.7. El carril es un registro y `CHOQUE` una
 asignación concurrente (combinacional), escrita con enteros (`to_integer`) para que
 `IZQ_CERCA + ANCHO - 1` no se desborde en 3 bits.
 
-- [ ] **Paso 4: ejecutarlo y ver que pasa**
+- [x] **Paso 4: ejecutarlo y ver que pasa**
 
 Ejecuta: `bash sim/run.sh coche`
 Resultado esperado: `COCHE: todas las pruebas OK`.
 
-- [ ] **Paso 5: commit**
+- [x] **Paso 5: commit**
 
 ```bash
 git add src/coche.vhd sim/coche_tb.vhd
